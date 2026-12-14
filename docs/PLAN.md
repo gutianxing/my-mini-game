@@ -3,6 +3,7 @@
 > 状态：**准备阶段**（2026-12-15）。设计与素材来源已定；**场景与脚本尚未开始搭建**。
 > 目标：约一周内完成可玩的第一版，导出 Windows 可执行文件。
 > 协作方式：**混合模式**——我搭出可运行版本并逐块讲解，你负责改数值、加小功能、做判断；你每天试玩 10–30 分钟并反馈。
+> 每一步的完成记录见 `docs/PROGRESS.md`；每完成一步都追加记录，并与该步改动一起提交、推送。
 
 ## 1. 一句话描述
 
@@ -27,7 +28,7 @@
 | Boss | 结尾 1 只（大恶魔），5:00 登场，冲刺 + 环形弹幕 | — |
 | 成长 | 击杀掉落经验；升级时暂停并**三选一强化**；第一版 3–4 种：射速、伤害、分裂/多发、生命上限/回血（另有应急治疗兜底） | 不做局外永久成长/解锁/成就 |
 | 美术风格 | 像素风 · 暗黑奇幻地牢 · 16×16 | 放弃极简几何、卡通/手绘 |
-| 美术素材 | **0x72 DungeonTileset II v1.7（CC0）** | 已下载并核对授权；角色/怪物映射见第 4 节 |
+| 美术素材 | **0x72 DungeonTileset II v1.7（CC0）** | 已放入 `assets/0x72/` 并核对授权；角色/怪物映射见第 4 节 |
 | 音频 | CC0 音效 + CC0 循环 BGM（射击、命中、受伤、升级、Boss 登场等） | 具体曲目和音效在接入阶段选定并记录来源 |
 | 存档 | 本地 `user://save.json`：最高击杀、最快通关时间、最高分；音量、全屏设置 | 不做云存档、账号、在线排行榜 |
 | 界面语言 | 中文 | 需要随工程附带可商用中文字体（见第 6 节） |
@@ -56,7 +57,8 @@
 
 - 授权：**CC0**（原始页面：<https://0x72.itch.io/dungeontileset-ii>）
 - 包内容：376 个文件，16×16 像素；25 个角色/怪物带 4 帧待机与行走动画；另有地砖、墙、道具图集
-- 已下载位置：`G:\workspace\game\_assets_research\0x72_DungeonTilesetII_v1.7\`（下载自 GitHub 镜像 `marceloferreira357/bun-crawler-client` 的 `public/sprites/0x72_DungeonTilesetII_v1.7/`，因 itch.io 在当前网络不可达；原始页面确认 CC0）
+- 工程内位置：`assets/0x72/`（v1.7 包，376 个文件；下载自 GitHub 镜像 `marceloferreira357/bun-crawler-client` 的 `public/sprites/0x72_DungeonTilesetII_v1.7/`，因 itch.io 在当前网络不可达；原始页面确认 CC0；已附 `assets/0x72/LICENSE.md`）
+- 生成资源（已放入工程）：`assets/generated/` — `bg_arena.png`（640×360）、`player_projectile.png`（12×12）、`enemy_projectile.png`（8×8）、`xp_orb.png`（8×8）
 - 注意：攻击/死亡动画帧缺失，用代码效果补：受击闪白、击退/缩放、消失粒子
 
 | 游戏内 | 素材角色名 | 说明 |
@@ -69,7 +71,7 @@
 | Boss | `big_demon` | 32×36 |
 | 备用/换皮 | `goblin`、`tiny_zombie`、`big_zombie`、`chort`、`masked_orc` 等 | 后续扩展用 |
 
-背景计划：用 `atlas_floor-16x16.png` 等图集拼出 640×360 的暗色地牢地面/边框；菜单可用同一背景压暗。
+背景：已生成 `assets/generated/bg_arena.png`（640×360，基于 `atlas_floor-16x16.png` 拼贴的暗色地牢地面 + 生成的暗色砖墙边框 + 轻微暗角）；菜单可用同一背景压暗。
 
 ## 5. 核心系统设计（实现时细化）
 
@@ -87,7 +89,7 @@
 
 | 用途 | 来源 | 授权 | 状态 |
 | --- | --- | --- | --- |
-| 美术 | 0x72 DungeonTileset II v1.7 — <https://0x72.itch.io/dungeontileset-ii> | CC0 | 已下载到 `_assets_research`，待移入 `assets/` |
+| 美术 | 0x72 DungeonTileset II v1.7 — <https://0x72.itch.io/dungeontileset-ii> | CC0 | 已移入 `assets/0x72/`，已写许可证记录 |
 | 音效 | Kenney 音频包（RPG Audio / Interface Sounds / Impact Sounds / Digital Audio）— <https://kenney.nl/assets/> | CC0（各包 LICENSE 文件为 CC0） | 待下载挑选 |
 | BGM | OpenGameArt「15 Melodic RPG Chiptunes」— <https://opengameart.org/content/15-melodic-rpg-chiptunes>（候选：`rpgchip06_dungeon.ogg`） | CC0（作者声明无需署名） | 待下载接入 |
 | 中文字体 | Fusion Pixel Font（12px 像素风）— <https://github.com/TakWolf/fusion-pixel-font>；仓库含 `LICENSE-MIT` 与 `LICENSE-OFL` | MIT / OFL（接入时核对字体文件对应授权并随工程附带许可证） | 待下载选定 |
@@ -95,7 +97,7 @@
 | 引擎 | Godot 4.8 stable（MIT） | MIT | 已安装并校验 |
 
 > 不采用 Zpix 最像素字体：其商用/商业产品授权需付费（非免费），不适合本项目。
-> 所有素材的来源、授权文本与修改说明在正式接入时汇总到工程的 `THIRD_PARTY_LICENSES.md` 和 `assets/` 内。
+> 所有素材的来源与授权记录在 `THIRD_PARTY_LICENSES.md` 与 `assets/` 内（0x72 已登记；字体与音频接入时补充）。
 
 ## 7. 环境安装记录（已完成）
 
@@ -103,20 +105,20 @@
 - 安装到 `E:\Software\Godot_4.8`：`Godot_v4.8-stable_win64.exe` 与控制台版；创建 `_sc_` 启用自包含模式
 - 导出模板放到 `E:\Software\Godot_4.8\editor_data\export_templates\4.8.stable\`（Windows x64 debug/release 及 console 包装器）
 - 用临时最小工程实测 `--export-release "Windows Desktop"`：`embed_pck=true` 报 `Can't open file for reading-writing`；`embed_pck=false` 成功生成 `.exe` + `.pck`
-- 临时工程已删除；当前工程只有最小 `project.godot`（无场景、无脚本）
+- 临时工程已删除；当前工程只有最小 `project.godot` 与素材（无场景、无脚本）
 
 ## 8. 里程碑（一周计划）
 
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
-| 0 | 设计访谈、定稿、素材与引擎准备 | 已完成（代码除外） |
+| 0 | 设计访谈、定稿、素材与引擎准备 | 已完成（含素材入工程；代码除外） |
 | 1 | 骨架 + 玩家移动/瞄准/自动开火 + 倒计时与基础 HUD + 第一种敌人 | 待开始 |
 | 2 | 3 种普通怪、波次导演、接触伤害/无敌帧、精英 | 待开始 |
 | 3 | 经验球、升级三选一、强化数值 | 待开始 |
 | 4 | Boss 战、胜负结算、分数、存档 | 待开始 |
 | 5 | 主菜单/设置/暂停、中文字体、音效与 BGM、美术整合 | 待开始 |
 | 6 | 试玩与数值调整、问题修复 | 待开始 |
-| 7 | headless 运行检查、截图验证、导出 exe+pck、替换并推送 GitHub 仓库 | 待开始 |
+| 7 | headless 运行检查、截图验证、导出 exe+pck、推送最终项目到 GitHub 仓库 | 待开始 |
 
 你的参与：每个阶段完成后试玩 10–30 分钟，反馈“哪里不顺手/太难/太无聊/有 bug”，再决定下一轮改动。
 
@@ -142,6 +144,6 @@
 
 ## 11. 下次开工的第一步
 
-1. 将 0x72 素材移入 `assets/0x72/` 并写 `THIRD_PARTY_LICENSES.md`
-2. 生成地牢背景、飞弹/经验球等少量像素资源
+1. ~~将 0x72 素材移入 `assets/0x72/` 并写 `THIRD_PARTY_LICENSES.md`~~ 已完成
+2. ~~生成地牢背景、飞弹/经验球等少量像素资源~~ 已完成（`assets/generated/`）
 3. 创建 `scenes/main.tscn` 与脚本，先实现玩家移动/瞄准/自动开火 + 骷髅 + 倒计时 HUD

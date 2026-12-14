@@ -2,8 +2,9 @@
 
 固定单屏的俯视角 2D 像素清怪生存游戏（Windows 桌面，Godot 4.8 / GDScript）。
 
-> **当前状态：准备阶段。** 第一版设计已定稿；Godot 引擎与导出模板已装好；游戏场景、脚本和美术导入尚未开始。
+> **当前状态：准备阶段。** 第一版设计已定稿；Godot 引擎与导出模板已装好；0x72 美术素材与少量生成的像素资源已放入工程；游戏场景与脚本尚未开始。
 > 完整设计、决策记录、素材来源与一周计划见 [docs/PLAN.md](docs/PLAN.md)。
+> 每一步的完成记录见 [docs/PROGRESS.md](docs/PROGRESS.md)。
 
 ## 环境
 
@@ -11,7 +12,8 @@
 - 导出模板：`E:\Software\Godot_4.8\editor_data\export_templates\4.8.stable\`（Windows x64 debug/release；已用最小工程实测导出成功）
 - 工程目录：`G:\workspace\game\dungeon-survivor`
 - 目标仓库：`https://github.com/gutianxing/my-mini-game`（等第一版做出来后再用本项目内容替换，目前不要改动远端）
-- 素材研究目录：`G:\workspace\game\_assets_research\`（已下载并核对 0x72 像素素材；正式搭建时移入 `assets/`）
+- 美术素材：`assets/0x72/`（0x72 DungeonTileset II v1.7，CC0）；生成资源：`assets/generated/`（地牢背景、玩家/敌方飞弹、经验球）
+- 许可证记录：`THIRD_PARTY_LICENSES.md`、`assets/0x72/LICENSE.md`
 
 ## 打开工程
 
