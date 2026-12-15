@@ -39,7 +39,7 @@ func _clear_projectiles(main) -> void:
             child.queue_free()
 
 
-func _find_skeleton(main):
+func _find_enemy(main):
     for child in main.world.get_children():
         if child is CharacterBody2D and child != main.player:
             return child
@@ -87,9 +87,9 @@ func _run() -> void:
     main.kills = 0
     main.player.health = 100.0
     main.player.invuln_timer = 0.0
-    main._spawn_skeleton()
+    main.spawn_enemy("skeleton")
     await _wait_frames(1)
-    var contact_skeleton = _find_skeleton(main)
+    var contact_skeleton = _find_enemy(main)
     _check(contact_skeleton != null, "spawning adds one skeleton")
     if contact_skeleton != null:
         contact_skeleton.global_position = main.player.global_position
@@ -99,7 +99,7 @@ func _run() -> void:
         contact_skeleton.take_damage(999.0)
     await _wait_frames(2)
     _check(main.kills == 1, "killing a skeleton increments the kill count")
-    _check(main.alive_skeletons == 0, "killing a skeleton decrements the alive count")
+    _check(main.alive_enemies == 0, "killing a skeleton decrements the alive count")
 
     # Direct damage + invulnerability frames.
     main.player.health = 100.0
@@ -112,9 +112,9 @@ func _run() -> void:
     main.player.invuln_timer = 0.0
 
     # Player projectile hits a skeleton through the physics layers.
-    main._spawn_skeleton()
+    main.spawn_enemy("skeleton")
     await _wait_frames(2)
-    var hit_skeleton = _find_skeleton(main)
+    var hit_skeleton = _find_enemy(main)
     _check(hit_skeleton != null, "skeleton node exists")
     if hit_skeleton != null:
         hit_skeleton.global_position = main.player.global_position + Vector2(110.0, 0.0)
@@ -132,7 +132,7 @@ func _run() -> void:
         if is_instance_valid(hit_skeleton):
             hit_skeleton.take_damage(999.0)
     await _wait_frames(2)
-    _check(main.alive_skeletons == 0, "alive count is zero after the projectile test")
+    _check(main.alive_enemies == 0, "alive count is zero after the projectile test")
 
     main.time_left = 0.05
     await _wait_frames(6)

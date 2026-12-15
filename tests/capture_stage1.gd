@@ -35,11 +35,14 @@ func _run() -> void:
     add_child(main)
     await _wait_frames(3)
     main.spawn_timer = 9999.0
+    main._imp_intro_shown = true
+    main._shaman_intro_shown = true
+    main.elite_spawned = true
     main.time_left = 163.0
     main.kills = 12
     main._update_hud()
 
-    main._spawn_skeleton()
+    main.spawn_enemy("skeleton")
     await _wait_frames(1)
     for child in main.world.get_children():
         if child is CharacterBody2D and child != main.player:

@@ -1,12 +1,12 @@
 extends Node2D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
-const SKELETON_SCENE := preload("res://scenes/skeleton.tscn")
+const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
 const HUD_SCENE := preload("res://scenes/hud.tscn")
 const BACKGROUND := preload("res://assets/generated/bg_arena.png")
 
 const MATCH_TIME := 300.0
-const MAX_ALIVE_SKELETONS := 40
+const MAX_ALIVE_ENEMIES := 40
 const SPAWN_START_INTERVAL := 1.6
 const SPAWN_END_INTERVAL := 0.8
 const FIRST_SPAWN_DELAY := 0.8
@@ -15,19 +15,26 @@ const EDGE_LEFT := 24.0
 const EDGE_RIGHT := 616.0
 const EDGE_TOP := 24.0
 const EDGE_BOTTOM := 336.0
+const IMP_UNLOCK_TIME := 20.0
+const SHAMAN_UNLOCK_TIME := 60.0
+const ELITE_TIME := 150.0
+const MIX_CHANGE_TIME := 120.0
 
 enum State { PLAYING, GAME_OVER, VICTORY }
 
 var state: State = State.PLAYING
 var time_left := MATCH_TIME
 var kills := 0
-var alive_skeletons := 0
+var alive_enemies := 0
 var spawn_timer := FIRST_SPAWN_DELAY
+var elite_spawned := false
 
 var world: Node2D
 var player
 var hud
 var rng := RandomNumberGenerator.new()
+var _imp_intro_shown := false
+var _shaman_intro_shown := false
 
 
 func _ready() -> void:
@@ -70,12 +77,48 @@ func _process(delta: float) -> void:
         _set_result(true)
         return
 
+    var elapsed := MATCH_TIME - time_left
+    _update_director(elapsed)
+
     spawn_timer -= delta
     if spawn_timer <= 0.0:
-        _spawn_skeleton()
+        if alive_enemies < MAX_ALIVE_ENEMIES:
+            spawn_enemy(_pick_normal_kind(elapsed))
         spawn_timer = _current_spawn_interval()
 
     _update_hud()
+
+
+func _update_director(elapsed: float) -> void:
+    if not _imp_intro_shown and elapsed >= IMP_UNLOCK_TIME:
+        _imp_intro_shown = true
+        hud.show_notice("小恶魔加入战斗！")
+    if not _shaman_intro_shown and elapsed >= SHAMAN_UNLOCK_TIME:
+        _shaman_intro_shown = true
+        hud.show_notice("兽人萨满加入战斗！")
+    if not elite_spawned and elapsed >= ELITE_TIME:
+        elite_spawned = true
+        spawn_enemy("ogre")
+        hud.show_notice("精英食人魔出现！")
+
+
+func _pick_normal_kind(elapsed: float) -> String:
+    var roll := rng.randf()
+    if elapsed < IMP_UNLOCK_TIME:
+        return "skeleton"
+    if elapsed < SHAMAN_UNLOCK_TIME:
+        return "imp" if roll < 0.25 else "skeleton"
+    if elapsed < MIX_CHANGE_TIME:
+        if roll < 0.55:
+            return "skeleton"
+        if roll < 0.80:
+            return "imp"
+        return "orc_shaman"
+    if roll < 0.45:
+        return "skeleton"
+    if roll < 0.75:
+        return "imp"
+    return "orc_shaman"
 
 
 func _current_spawn_interval() -> float:
@@ -87,15 +130,15 @@ func _current_spawn_interval() -> float:
     )
 
 
-func _spawn_skeleton() -> void:
-    if alive_skeletons >= MAX_ALIVE_SKELETONS:
-        return
-    var skeleton = SKELETON_SCENE.instantiate()
-    skeleton.position = _pick_spawn_position()
-    skeleton.player = player
-    world.add_child(skeleton)
-    skeleton.died.connect(_on_skeleton_died)
-    alive_skeletons += 1
+func spawn_enemy(kind: String = "skeleton"):
+    var enemy = ENEMY_SCENE.instantiate()
+    enemy.setup(kind)
+    enemy.position = _pick_spawn_position()
+    enemy.player = player
+    world.add_child(enemy)
+    enemy.died.connect(_on_enemy_died)
+    alive_enemies += 1
+    return enemy
 
 
 func _pick_spawn_position() -> Vector2:
@@ -116,9 +159,9 @@ func _pick_spawn_position() -> Vector2:
     return pos
 
 
-func _on_skeleton_died() -> void:
+func _on_enemy_died() -> void:
     kills += 1
-    alive_skeletons = maxi(0, alive_skeletons - 1)
+    alive_enemies = maxi(0, alive_enemies - 1)
     _update_hud()
 
 

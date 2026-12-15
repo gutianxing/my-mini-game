@@ -21,6 +21,8 @@ var _hp_label: Label
 var _hp_bar: ProgressBar
 var _time_label: Label
 var _kills_label: Label
+var _notice_label: Label
+var _notice_time_left := 0.0
 
 
 func _ready() -> void:
@@ -102,6 +104,16 @@ func _build_ui() -> void:
     controls.text = "WASD 移动 · 鼠标瞄准 · 自动开火"
     root.add_child(controls)
 
+    _notice_label = Label.new()
+    _notice_label.position = Vector2(170, 48)
+    _notice_label.size = Vector2(300, 24)
+    _notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _notice_label.add_theme_font_size_override("font_size", 14)
+    _style_label(_notice_label)
+    _notice_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.45))
+    _notice_label.visible = false
+    root.add_child(_notice_label)
+
     _overlay = Control.new()
     _overlay.name = "ResultOverlay"
     _overlay.visible = false
@@ -156,6 +168,22 @@ func _style_label(label: Label) -> void:
     label.add_theme_constant_override("outline_size", 2)
 
 
+func _process(delta: float) -> void:
+    if _notice_time_left > 0.0:
+        _notice_time_left = maxf(0.0, _notice_time_left - delta)
+        if _notice_time_left <= 0.0:
+            _notice_label.visible = false
+        else:
+            _notice_label.modulate.a = clampf(_notice_time_left / 0.4, 0.0, 1.0)
+
+
+func show_notice(text: String, duration: float = 2.2) -> void:
+    _notice_label.text = text
+    _notice_label.visible = true
+    _notice_label.modulate.a = 1.0
+    _notice_time_left = duration
+
+
 func _on_restart_button_pressed() -> void:
     restart_requested.emit()
 
@@ -185,4 +213,6 @@ func show_result(victory: bool, survived_seconds: float, kills: int) -> void:
         _title_label.text = "你倒下了"
         _hint_label.text = "按 Enter / R 或点击下方按钮重新开始"
     _summary_label.text = "存活 %s · 击杀 %d" % [time_text, kills]
+    _notice_label.visible = false
+    _notice_time_left = 0.0
     _overlay.visible = true

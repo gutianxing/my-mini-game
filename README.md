@@ -2,11 +2,11 @@
 
 > 固定单屏的俯视角 2D 像素清怪生存游戏 · Windows 桌面 · Godot 4.8 + GDScript
 
-**当前状态：阶段 1 已完成（最小可玩循环）。** 可以运行试玩：移动、瞄准、自动开火、骷髅敌人、5:00 倒计时、生命/倒计时/击杀 HUD、失败结算与重新开始。Boss、更多敌人、升级三选一、菜单、音频、存档与导出还在后续阶段。
+**当前状态：步骤 2 已完成。** 现在可以玩到 3 种普通怪（骷髅、小恶魔、兽人萨满）、2:30 精英食人魔和波次提示；玩家可移动、瞄准、自动开火，带 5:00 倒计时、HUD、失败/占位结算与重新开始。Boss、升级三选一、菜单、音频、存档与导出还在后续阶段。
 
 设计计划：[docs/PLAN.md](docs/PLAN.md) · 进度记录：[docs/PROGRESS.md](docs/PROGRESS.md) · 功能清单：[FEATURE.md](FEATURE.md)
 
-![阶段 1 游戏画面](docs/screenshots/stage1_gameplay.png)
+![步骤 2 游戏画面](docs/screenshots/stage2_gameplay.png)
 
 ## 游戏简介
 
@@ -16,9 +16,10 @@
 
 - 用 Godot 4.8 打开本目录的 `project.godot`，按 F5 运行；主场景是 `scenes/main.tscn`。
 - **操作**：WASD 或方向键移动；鼠标瞄准；自动开火，无需点击鼠标。
-- **一局结束**：生命归零 → 失败结算；5:00 倒计时到 0 → 阶段 1 的占位结算（Boss 战将在后续阶段加入）。
+- **当前敌人**：骷髅（慢速近战）、小恶魔（快速低血量）、兽人萨满（远程弹幕），以及 2:30 出现的精英食人魔。
+- **一局结束**：生命归零 → 失败结算；5:00 倒计时到 0 → 目前的占位结算（Boss 战将在步骤 4 实现）。
 - **重新开始**：结算后按 Enter 或 R，或点击“重新开始”按钮。
-- 当前中文界面使用系统自带中文字体（Windows 上通常为微软雅黑等）；随工程打包像素字体的工作安排在后续阶段。
+- 当前中文界面使用系统自带中文字体（Windows 上通常为微软雅黑等）；随工程打包像素字体的工作安排在步骤 5。
 
 ## 当前进度
 
@@ -26,23 +27,30 @@
 - ✅ 第一版设计定稿（规则、数值起点、里程碑、验收标准）
 - ✅ 0x72 像素素材与生成的背景/飞弹/经验球已入工程，许可证已记录
 - ✅ **步骤 1：最小可玩循环** — 玩家移动/瞄准/自动开火、骷髅敌人与接触伤害、无敌帧、5:00 倒计时、基础 HUD、失败/占位结算、重新开始、冒烟测试与截图
-- ⬜ 下一步：步骤 2 — 加入小恶魔、兽人萨满与 2:30 精英食人魔，扩展波次导演
+- ✅ **步骤 2：敌人与波次** — 小恶魔、兽人萨满（远程弹幕）、2:30 精英食人魔、波次导演与入战提示、泛化敌人配置、敌方弹幕、阶段 2 冒烟测试与截图
+- ⬜ 下一步：步骤 3 — 经验球、升级暂停、三选一强化
 - 详细进度与测试记录：[docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## 冒烟测试
 
-冒烟测试（headless，23 项检查）：
+阶段 1（headless，23 项检查）：
 
 ```powershell
 E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/stage1_smoke.tscn
 ```
 
-预期最后一行输出 `STAGE1_SMOKE_OK`。
+阶段 2（headless，26 项检查）：
+
+```powershell
+E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/stage2_smoke.tscn
+```
+
+预期最后一行分别输出 `STAGE1_SMOKE_OK`、`STAGE2_SMOKE_OK`。
 
 截图工具（需要桌面显示环境）：
 
 ```powershell
-E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/capture_stage1.tscn
+E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/capture_stage2.tscn
 ```
 
 输出到 `docs/screenshots/`。
@@ -59,9 +67,9 @@ E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dunge
 | 目录/文件 | 用途 |
 | --- | --- |
 | `assets/` | 美术素材、许可证；已有 0x72 素材与生成资源 |
-| `scenes/` | 场景：主场景、玩家、骷髅、飞弹、HUD |
-| `scripts/` | GDScript 脚本（玩家、骷髅、飞弹、HUD、主循环、动画帧构建） |
-| `tests/` | 步骤 1 冒烟测试与截图工具 |
+| `scenes/` | 场景：主场景、玩家、敌人、玩家飞弹、敌方弹幕、HUD |
+| `scripts/` | GDScript 脚本（主循环、玩家、敌人、弹幕、HUD、动画帧构建） |
+| `tests/` | 阶段 1/2 冒烟测试与截图工具 |
 | `docs/` | 设计计划、进度记录、截图 |
 | `build/` | 导出的 `.exe` / `.pck`（不提交） |
 | `FEATURE.md` | v1 功能清单与实现状态 |
