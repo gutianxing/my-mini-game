@@ -40,7 +40,7 @@ const UPGRADE_INFO := {
     "emergency_heal": {"title": "应急治疗", "description": "立即恢复 30% 最大生命"},
 }
 
-enum State { PLAYING, UPGRADE, GAME_OVER, VICTORY }
+enum State { PLAYING, UPGRADE, PAUSED, GAME_OVER, VICTORY }
 
 var state: State = State.PLAYING
 var elapsed_time := 0.0
@@ -93,7 +93,10 @@ func _ready() -> void:
     add_child(hud)
     hud.restart_requested.connect(_restart)
     hud.upgrade_chosen.connect(_on_upgrade_chosen)
+    hud.resume_requested.connect(_resume)
+    hud.menu_requested.connect(_return_to_menu)
     _update_hud()
+    AudioManager.play_music("bgm")
 
 
 func _process(delta: float) -> void:
@@ -131,6 +134,7 @@ func _spawn_boss() -> void:
     hud.set_boss_phase(true)
     hud.set_boss_health(boss.health, boss.max_health)
     hud.show_notice("地牢领主降临！", 2.6)
+    AudioManager.play_sfx("boss")
 
 
 func _update_boss_adds(delta: float) -> void:
@@ -235,11 +239,15 @@ func _on_xp_collected(value: int) -> void:
     if state == State.GAME_OVER or state == State.VICTORY:
         return
     xp += value
+    var leveled_up := false
     while xp >= xp_to_next:
         xp -= xp_to_next
         level += 1
         pending_level_ups += 1
         xp_to_next = _xp_threshold(level)
+        leveled_up = true
+    if leveled_up:
+        AudioManager.play_sfx("level_up")
     _update_hud()
     if pending_level_ups > 0 and state == State.PLAYING:
         _begin_upgrade()
@@ -296,6 +304,7 @@ func _on_upgrade_chosen(upgrade_id: String) -> void:
     if UPGRADE_CAPS.has(upgrade_id):
         upgrade_levels[upgrade_id] = int(upgrade_levels.get(upgrade_id, 0)) + 1
     player.apply_upgrade(upgrade_id)
+    AudioManager.play_sfx("select")
     pending_level_ups = maxi(0, pending_level_ups - 1)
     hud.hide_upgrade()
     if pending_level_ups > 0:
@@ -334,6 +343,8 @@ func _set_result(victory: bool) -> void:
     _update_hud()
     var score := _compute_score(victory)
     var records: Dictionary = SaveData.record_run(victory, kills, score, elapsed_time)
+    AudioManager.stop_music()
+    AudioManager.play_sfx("victory" if victory else "defeat")
     hud.show_result(victory, elapsed_time, kills, score, records)
     get_tree().paused = true
 
@@ -343,7 +354,37 @@ func _restart() -> void:
     get_tree().reload_current_scene()
 
 
+func _pause() -> void:
+    if state != State.PLAYING:
+        return
+    state = State.PAUSED
+    get_tree().paused = true
+    hud.show_pause()
+
+
+func _resume() -> void:
+    if state != State.PAUSED:
+        return
+    state = State.PLAYING
+    get_tree().paused = false
+    hud.hide_pause()
+
+
+func _return_to_menu() -> void:
+    get_tree().paused = false
+    get_tree().change_scene_to_file("res://scenes/menu.tscn")
+
+
 func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+        if state == State.PLAYING:
+            _pause()
+            get_viewport().set_input_as_handled()
+            return
+        if state == State.PAUSED:
+            _resume()
+            get_viewport().set_input_as_handled()
+            return
     if state == State.UPGRADE:
         if event is InputEventKey and event.pressed and not event.echo:
             var index := -1

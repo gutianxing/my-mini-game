@@ -2,13 +2,13 @@
 
 > 固定单屏的俯视角 2D 像素清怪生存游戏 · Windows 桌面 · Godot 4.8 + GDScript
 
-**当前状态：步骤 4 已完成。** 现在是一局完整的流程：3 种普通怪（骷髅、小恶魔、兽人萨满）、2:30 精英食人魔、经验球与三选一强化；5:00 地牢领主（Boss）登场，击败它胜利；失败/胜利结算、得分和本地最佳记录已实现。主菜单/暂停/设置、音频、打包字体与导出还在步骤 5–7。
+**当前状态：步骤 5 已完成。** v1 的功能已基本齐全：主菜单、设置、暂停、3 种普通怪 + 精英食人魔、经验球与三选一强化、5:00 Boss 战、胜负结算、本地记录、打包中文字体，以及 CC0 音效与循环 BGM 都已实现。剩余步骤 6（试玩/调参）与步骤 7（导出发布）。
 
 设计计划：[docs/PLAN.md](docs/PLAN.md) · 进度记录：[docs/PROGRESS.md](docs/PROGRESS.md) · 功能清单：[FEATURE.md](FEATURE.md)
 
-![Boss 战画面](docs/screenshots/stage4_boss.png)
+![主菜单](docs/screenshots/stage5_menu.png)
 
-![胜利结算](docs/screenshots/stage4_victory.png)
+![设置界面](docs/screenshots/stage5_settings.png)
 
 ## 游戏简介
 
@@ -16,13 +16,14 @@
 
 ## 运行与操作
 
-- 用 Godot 4.8 打开本目录的 `project.godot`，按 F5 运行；主场景是 `scenes/main.tscn`。
+- 用 Godot 4.8 打开本目录的 `project.godot`，按 F5 运行；主场景是 `scenes/menu.tscn`，启动后进入主菜单。点击“开始游戏”或按 Enter 开始（也可以直接运行 `res://scenes/main.tscn` 进入游戏）。
 - **操作**：WASD 或方向键移动；鼠标瞄准；自动开火，无需点击鼠标。
+- **暂停与设置**：游戏中按 Esc 暂停（继续 / 重新开始 / 返回主菜单）；主菜单的“设置”可调主音量、音乐音量、音效音量和全屏。
 - **当前敌人**：骷髅（慢速近战）、小恶魔（快速低血量）、兽人萨满（远程弹幕），以及 2:30 出现的精英食人魔。
 - **成长**：击杀掉落经验球（骷髅/小恶魔 1、兽人萨满 2、食人魔 10）；升级时暂停并从 3 个强化中选 1 个（点击卡片或按数字键 1 / 2 / 3），包括射速、伤害、分裂飞弹、生命上限/回血与应急治疗。
 - **一局流程**：生命归零 → 失败结算；5:00 地牢领主（Boss）登场，击败 Boss → 胜利结算；Boss 战期间小怪刷新降低。
 - **重新开始**：结算后按 Enter 或 R，或点击“重新开始”按钮。
-- 当前中文界面使用系统自带中文字体（Windows 上通常为微软雅黑等）；随工程打包像素字体的工作安排在步骤 5。
+- **界面与字体**：使用随工程打包的中文字体（正文 Noto Sans SC，标题 ZCOOL KuaiLe，均为 SIL OFL）；许可证见 `assets/fonts/`。
 
 ## 当前进度
 
@@ -33,7 +34,8 @@
 - ✅ **步骤 2：敌人与波次** — 小恶魔、兽人萨满（远程弹幕）、2:30 精英食人魔、波次导演与入战提示、泛化敌人配置、敌方弹幕、阶段 2 冒烟测试与截图
 - ✅ **步骤 3：成长系统** — 经验球掉落/磁吸拾取、经验条与等级 HUD、升级暂停与三选一强化（4 种强化 + 应急治疗兜底）、排队升级、阶段 3 冒烟测试与截图
 - ✅ **步骤 4：Boss 与结算** — 5:00 Boss 大恶魔（冲刺 + 环形弹幕、Boss 血条、减量小怪）、击败 Boss 胜利、分数计算、胜利/失败结算与新纪录、SaveData 本地存档（最高击杀/最高分/最快通关）、阶段 4 冒烟测试与截图
-- ⬜ 下一步：步骤 5 — 主菜单/暂停/设置、打包中文字体、CC0 音效与 BGM
+- ✅ **步骤 5：菜单、设置、字体与音频** — 主菜单（开始/设置/退出/本地记录）、暂停菜单（Esc）、设置面板（三种音量 + 全屏）、打包 OFL 中文字体、Kenney CC0 音效 + 原创循环 BGM、图标、阶段 5 冒烟测试与截图
+- ⬜ 下一步：步骤 6 试玩/调参 → 步骤 7 导出 `.exe`/`.pck` 并最终推送
 - 详细进度与测试记录：[docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## 冒烟测试
@@ -68,10 +70,18 @@ E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace
 
 预期最后一行输出 `STAGE4_SMOKE_OK`。
 
+阶段 5（headless，21 项检查）：
+
+```powershell
+E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/stage5_smoke.tscn
+```
+
+预期最后一行输出 `STAGE5_SMOKE_OK`。
+
 截图工具（需要桌面显示环境）：
 
 ```powershell
-E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/capture_stage4.tscn
+E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/capture_stage5.tscn
 ```
 
 输出到 `docs/screenshots/`。
@@ -90,7 +100,7 @@ E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dunge
 | `assets/` | 美术素材、许可证；已有 0x72 素材与生成资源 |
 | `scenes/` | 场景：主场景、玩家、敌人、玩家飞弹、敌方弹幕、HUD |
 | `scripts/` | GDScript 脚本（主循环、玩家、敌人、弹幕、HUD、动画帧构建） |
-| `tests/` | 阶段 1/2/3/4 冒烟测试与截图工具 |
+| `tests/` | 阶段 1/2/3/4/5 冒烟测试与截图工具 |
 | `docs/` | 设计计划、进度记录、截图 |
 | `build/` | 导出的 `.exe` / `.pck`（不提交） |
 | `FEATURE.md` | v1 功能清单与实现状态 |
@@ -112,4 +122,6 @@ E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dunge
 
 - 美术：0x72 DungeonTileset II v1.7（CC0）— `assets/0x72/`
 - 生成资源：`assets/generated/`
-- 字体与音频：尚未打包文件；当前界面使用系统 CJK 字体，接入后登记到 `THIRD_PARTY_LICENSES.md`
+- 字体：Noto Sans SC（正文）与 ZCOOL KuaiLe（标题）— `assets/fonts/`，SIL OFL 1.1
+- 音频：Kenney CC0 音效 — `assets/audio/sfx/`；原创合成 BGM — `assets/audio/bgm/bgm_dungeon.wav`
+- 完整授权记录：`THIRD_PARTY_LICENSES.md`

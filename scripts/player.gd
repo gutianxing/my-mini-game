@@ -96,6 +96,7 @@ func _fire() -> void:
         projectile.damage = projectile_damage
         projectile.position = global_position + direction * 12.0
         get_parent().add_child(projectile)
+    AudioManager.play_sfx("shoot")
 
 
 func apply_upgrade(upgrade_id: String) -> void:
@@ -119,3 +120,4 @@ func take_damage(amount: float) -> void:
     health = maxf(0.0, health - amount)
     invuln_timer = INVULN_DURATION
     hit_flash_timer = 0.10
+    AudioManager.play_sfx("hurt")

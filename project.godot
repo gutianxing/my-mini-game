@@ -7,12 +7,14 @@ config_version=5
 
 config/name="地牢幸存者"
 config/description="俯视角 2D 像素清怪生存小游戏：撑过 5 分钟并击败地牢领主。"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/menu.tscn"
+config/icon="res://assets/ui/icon.png"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [autoload]
 
 SaveData="*res://scripts/save_data.gd"
+AudioManager="*res://scripts/audio_manager.gd"
 
 [display]
 

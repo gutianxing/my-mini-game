@@ -12,7 +12,22 @@
 ## Original / generated assets
 
 - `assets/generated/` — pixel assets created for this project (arena background, player and enemy projectiles, XP orb). The arena background incorporates CC0 0x72 floor tiles; the rest are original. See `assets/generated/README.md`.
+- `assets/ui/icon.png` — project icon generated for this project from the 0x72 `wizzard_m` sprite and the generated player projectile.
+- `assets/audio/bgm/bgm_dungeon.wav` — original looping chiptune generated locally for this project (see `assets/audio/bgm/README.md`). No third-party license restrictions.
 
-## Fonts and audio
+## Fonts (SIL Open Font License 1.1)
 
-No font or audio files are bundled yet. The Chinese UI currently renders with the operating system's installed CJK font via Godot's `SystemFont` (for example Microsoft YaHei on Windows); this is not a distributed asset. A bundled pixel font and CC0 audio will be added and recorded here in a later stage.
+- **Noto Sans SC** (variable font) — Google Fonts, `ofl/notosanssc`. Local file `assets/fonts/NotoSansSC-Variable.ttf`; license text `assets/fonts/NotoSansSC-OFL.txt`. Source: <https://github.com/google/fonts/tree/main/ofl/notosanssc>
+- **ZCOOL KuaiLe** — Google Fonts, `ofl/zcoolkuaile`. Local file `assets/fonts/ZCOOLKuaiLe-Regular.ttf`; license text `assets/fonts/ZCOOLKuaiLe-OFL.txt`. Source: <https://github.com/google/fonts/tree/main/ofl/zcoolkuaile>
+- **Note:** the planned Fusion Pixel Font release downloads timed out from this machine, so these two OFL fonts are bundled instead. See `assets/fonts/README.md`.
+
+## Audio (CC0)
+
+Sound effects are from the following Kenney packs, all released under CC0 1.0 Universal:
+
+- **Interface Sounds** — <https://kenney.nl/assets/interface-sounds>
+- **Impact Sounds** — <https://kenney.nl/assets/impact-sounds>
+- **Digital Audio** — <https://kenney.nl/assets/digital-audio>
+- **Music Jingles** — <https://kenney.nl/assets/music-jingles>
+
+Selected files and their mapping are listed in `assets/audio/README.md`. The packs' license files are copied to `assets/audio/licenses/`. Attribution is not required under CC0; this record is provided for provenance.

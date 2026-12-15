@@ -2,17 +2,10 @@ extends CanvasLayer
 
 signal restart_requested
 signal upgrade_chosen(upgrade_id: String)
+signal resume_requested
+signal menu_requested
 
-# The current build uses the operating system's CJK font so Chinese UI text is readable.
-# Bundling a pixel font from the plan is scheduled for the polish step.
-const FONT_NAMES := [
-    "Microsoft YaHei UI",
-    "Microsoft YaHei",
-    "Noto Sans CJK SC",
-    "PingFang SC",
-    "WenQuanYi Micro Hei",
-    "sans-serif",
-]
+const UIStyle := preload("res://scripts/ui_style.gd")
 
 var _overlay: Control
 var _title_label: Label
@@ -32,6 +25,7 @@ var _notice_time_left := 0.0
 var _upgrade_overlay: Control
 var _upgrade_cards: HBoxContainer
 var _record_label: Label
+var _pause_overlay: Control
 
 
 func _ready() -> void:
@@ -46,12 +40,7 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-    var font := SystemFont.new()
-    font.font_names = PackedStringArray(FONT_NAMES)
-
-    var theme := Theme.new()
-    theme.default_font = font
-    theme.default_font_size = 12
+    var theme := UIStyle.make_theme(12)
 
     var root := Control.new()
     root.name = "HudRoot"
@@ -164,14 +153,14 @@ func _build_ui() -> void:
     root.add_child(_boss_bar)
 
     var controls := Label.new()
-    controls.position = Vector2(170, 336)
-    controls.size = Vector2(300, 18)
+    controls.position = Vector2(140, 336)
+    controls.size = Vector2(360, 18)
     controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     controls.add_theme_font_size_override("font_size", 12)
     controls.add_theme_color_override("font_color", Color(0.76, 0.72, 0.86, 0.92))
     controls.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.06, 0.9))
     controls.add_theme_constant_override("outline_size", 2)
-    controls.text = "WASD 移动 · 鼠标瞄准 · 自动开火"
+    controls.text = "WASD 移动 · 鼠标瞄准 · 自动开火 · Esc 暂停"
     root.add_child(controls)
 
     _notice_label = Label.new()
@@ -207,8 +196,9 @@ func _build_ui() -> void:
 
     _title_label = Label.new()
     _title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    _title_label.add_theme_font_size_override("font_size", 24)
+    _title_label.add_theme_font_size_override("font_size", 28)
     _style_label(_title_label)
+    UIStyle.apply_title_font(_title_label)
     box.add_child(_title_label)
 
     _summary_label = Label.new()
@@ -235,9 +225,17 @@ func _build_ui() -> void:
     restart_button.text = "重新开始"
     restart_button.custom_minimum_size = Vector2(160, 32)
     restart_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-    restart_button.add_theme_font_size_override("font_size", 14)
+    UIStyle.style_button(restart_button, 14)
     restart_button.pressed.connect(_on_restart_button_pressed)
     box.add_child(restart_button)
+
+    var menu_button := Button.new()
+    menu_button.text = "返回主菜单"
+    menu_button.custom_minimum_size = Vector2(160, 32)
+    menu_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    UIStyle.style_button(menu_button, 14)
+    menu_button.pressed.connect(_on_menu_button_pressed)
+    box.add_child(menu_button)
 
     _upgrade_overlay = Control.new()
     _upgrade_overlay.name = "UpgradeOverlay"
@@ -263,8 +261,9 @@ func _build_ui() -> void:
     var upgrade_title := Label.new()
     upgrade_title.text = "升级！选择一项强化"
     upgrade_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    upgrade_title.add_theme_font_size_override("font_size", 24)
+    upgrade_title.add_theme_font_size_override("font_size", 26)
     _style_label(upgrade_title)
+    UIStyle.apply_title_font(upgrade_title)
     upgrade_box.add_child(upgrade_title)
 
     var upgrade_hint := Label.new()
@@ -279,10 +278,63 @@ func _build_ui() -> void:
     _upgrade_cards.alignment = BoxContainer.ALIGNMENT_CENTER
     upgrade_box.add_child(_upgrade_cards)
 
+    _pause_overlay = Control.new()
+    _pause_overlay.name = "PauseOverlay"
+    _pause_overlay.visible = false
+    _pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    root.add_child(_pause_overlay)
+    _pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    var pause_dim := ColorRect.new()
+    pause_dim.color = Color(0.02, 0.015, 0.04, 0.82)
+    pause_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+    _pause_overlay.add_child(pause_dim)
+    pause_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    var pause_center := CenterContainer.new()
+    _pause_overlay.add_child(pause_center)
+    pause_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    var pause_box := VBoxContainer.new()
+    pause_box.add_theme_constant_override("separation", 10)
+    pause_center.add_child(pause_box)
+
+    var pause_title := Label.new()
+    pause_title.text = "暂停"
+    pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    pause_title.add_theme_font_size_override("font_size", 28)
+    _style_label(pause_title)
+    UIStyle.apply_title_font(pause_title)
+    pause_box.add_child(pause_title)
+
+    var resume_button := Button.new()
+    resume_button.text = "继续"
+    resume_button.custom_minimum_size = Vector2(200, 36)
+    resume_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    UIStyle.style_button(resume_button, 16)
+    resume_button.pressed.connect(_on_resume_button_pressed)
+    pause_box.add_child(resume_button)
+
+    var pause_restart_button := Button.new()
+    pause_restart_button.text = "重新开始"
+    pause_restart_button.custom_minimum_size = Vector2(200, 36)
+    pause_restart_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    UIStyle.style_button(pause_restart_button, 16)
+    pause_restart_button.pressed.connect(_on_restart_button_pressed)
+    pause_box.add_child(pause_restart_button)
+
+    var pause_menu_button := Button.new()
+    pause_menu_button.text = "返回主菜单"
+    pause_menu_button.custom_minimum_size = Vector2(200, 36)
+    pause_menu_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    UIStyle.style_button(pause_menu_button, 16)
+    pause_menu_button.pressed.connect(_on_menu_button_pressed)
+    pause_box.add_child(pause_menu_button)
+
 
 func _style_label(label: Label) -> void:
-    label.add_theme_color_override("font_color", Color(0.95, 0.94, 1.0))
-    label.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.06, 0.9))
+    label.add_theme_color_override("font_color", UIStyle.TEXT_COLOR)
+    label.add_theme_color_override("font_outline_color", UIStyle.OUTLINE_COLOR)
     label.add_theme_constant_override("outline_size", 2)
 
 
@@ -303,7 +355,18 @@ func show_notice(text: String, duration: float = 2.2) -> void:
 
 
 func _on_restart_button_pressed() -> void:
+    AudioManager.play_sfx("click")
     restart_requested.emit()
+
+
+func _on_resume_button_pressed() -> void:
+    AudioManager.play_sfx("click")
+    resume_requested.emit()
+
+
+func _on_menu_button_pressed() -> void:
+    AudioManager.play_sfx("click")
+    menu_requested.emit()
 
 
 func _on_upgrade_button_pressed(upgrade_id: String) -> void:
@@ -370,6 +433,14 @@ func hide_upgrade() -> void:
     _upgrade_overlay.visible = false
 
 
+func show_pause() -> void:
+    _pause_overlay.visible = true
+
+
+func hide_pause() -> void:
+    _pause_overlay.visible = false
+
+
 func _create_upgrade_card(option: Dictionary, index: int) -> Control:
     var card := PanelContainer.new()
     card.custom_minimum_size = Vector2(186, 170)
@@ -411,7 +482,7 @@ func _create_upgrade_card(option: Dictionary, index: int) -> Control:
     button.text = "选择 (%d)" % (index + 1)
     button.custom_minimum_size = Vector2(140, 30)
     button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-    button.add_theme_font_size_override("font_size", 14)
+    UIStyle.style_button(button, 14)
     var upgrade_id := str(option.get("id", ""))
     button.pressed.connect(_on_upgrade_button_pressed.bind(upgrade_id))
     box.add_child(button)
@@ -441,5 +512,6 @@ func show_result(victory: bool, survived_seconds: float, kills: int, score: int,
     _notice_label.visible = false
     _notice_time_left = 0.0
     _upgrade_overlay.visible = false
+    _pause_overlay.visible = false
     hide_boss_bar()
     _overlay.visible = true

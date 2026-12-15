@@ -286,5 +286,8 @@ func take_damage(amount: float) -> void:
     _hit_flash_timer = 0.08
     if health <= 0.0:
         _dead = true
+        AudioManager.play_sfx("enemy_die")
         died.emit(kind, global_position, xp_value)
         queue_free()
+    else:
+        AudioManager.play_sfx("hit")

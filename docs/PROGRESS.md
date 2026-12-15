@@ -87,7 +87,19 @@
 - **已知限制/遗留**：主菜单、暂停、设置界面、打包中文字体、音频/BGM、正式导出仍待步骤 5–7；界面仍使用系统 CJK 字体。
 - **提交**：本次提交（哈希见 git 历史）。
 
+## 2026-12-15 — 步骤 5 菜单、设置、字体与音频
+
+- **字体**：下载并打包 Noto Sans SC 变量字体（正文）与 ZCOOL KuaiLe（标题），均为 Google Fonts 的 SIL OFL 1.1 字体，许可证放在 `assets/fonts/`；因 Fusion Pixel 字体发布包从本机下载多次超时，改用这两套 OFL 字体（记录在 `assets/fonts/README.md` 与 `THIRD_PARTY_LICENSES.md`）。HUD 与菜单改用随工程字体，移除 SystemFont。
+- **主菜单**：新增 `scenes/menu.tscn` + `scripts/menu.gd`；项目主场景改为 `scenes/menu.tscn`；显示标题/副标题、本地记录（最高击杀/最高分/最快通关）、开始游戏/设置/退出按钮；Enter 可开始；新增 `scripts/ui_style.gd` 统一主题/按钮样式/标题字体。生成 `assets/ui/icon.png` 并设置 `config/icon`。
+- **设置**：主音量/音乐音量/音效音量滑块 + 全屏开关按钮；修改即时写 `SaveData` 并生效；设置面板可返回；保存字段重启后读取。
+- **暂停与返回菜单**：游戏中 Esc 暂停/恢复；暂停遮罩含继续/重新开始/返回主菜单；HUD 结果结算增加“返回主菜单”按钮；主场景可切换回菜单。
+- **音频**：新增 `AudioManager` autoload；Music/SFX 总线；10 个音效来自 Kenney CC0 包（Interface Sounds / Impact Sounds / Digital Audio / Music Jingles；映射见 `assets/audio/README.md`，许可证副本在 `assets/audio/licenses/`）；BGM 为本地生成的原创 chiptune WAV（108 BPM、16 小节、35.56 秒，`assets/audio/bgm/bgm_dungeon.wav`，因 OGA CC0 候选下载过慢）；音效钩子接入玩家开火/受伤、敌人命中/死亡、升级/选择、Boss 登场、胜利/失败与 UI 点击；音量设置绑定 SaveData；headless 模式跳过实际音频加载/播放，避免测试退出时的资源泄漏。
+- **测试与工具**：新增 `tests/stage5_smoke.gd`（21 项检查：主场景、打包字体/音频文件、音量总线、设置保存/读取、菜单记录与设置面板、暂停/恢复等）；阶段 1–4 冒烟测试在音频清理后保持 25/26/24/29 项全部通过；新增 `tests/capture_stage5.gd/.tscn` 输出 `docs/screenshots/stage5_menu.png`、`stage5_settings.png`、`stage5_pause.png`；全屏开关改为可见按钮样式。
+- **验证**：stage1 `STAGE1_SMOKE_OK`（25/25）、stage2 `STAGE2_SMOKE_OK`（26/26）、stage3 `STAGE3_SMOKE_OK`（24/24）、stage4 `STAGE4_SMOKE_OK`（29/29）、stage5 `STAGE5_SMOKE_OK`（21/21）；`godot --headless --import` 退出码 0；菜单 headless 运行无错误/资源泄漏；窗口模式截图检查了菜单/设置/暂停画面。
+- **已知限制/遗留**：步骤 6 的试玩调参/自动化整局模拟、步骤 7 的导出与最终交付仍待完成；BGM 为原创合成而非第三方 CC0 曲目（原因见上）。
+- **提交**：本次提交（哈希见 git 历史）。
+
 ## 下一步（未开始）
 
-- **步骤 5**：主菜单/暂停/设置界面，打包可商用中文字体，接入 CC0 音效与 BGM，设置与 SaveData 联动。
-- 之后依次：试玩调参 → 测试与导出 exe+pck → 推送。
+- **步骤 6**：完整流程试玩/自动化模拟、数值调整与 bug 修复。
+- **步骤 7**：导出 `.exe` + `.pck`、导出产物冒烟验证、最终文档与推送。

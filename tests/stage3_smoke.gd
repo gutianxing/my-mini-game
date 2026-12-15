@@ -145,5 +145,7 @@ func _run() -> void:
 
     get_tree().paused = false
     SaveData.delete_save()
+    AudioManager.shutdown()
+    await _wait_frames(2)
     print("STAGE3_SMOKE_OK" if _failures == 0 else "STAGE3_SMOKE_FAILED: %d" % _failures)
     get_tree().quit(0 if _failures == 0 else 1)
