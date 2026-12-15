@@ -22,6 +22,8 @@ var projectile_count := 1
 var fire_cooldown := 0.0
 var invuln_timer := 0.0
 var hit_flash_timer := 0.0
+var aim_override_active := false
+var aim_override_target := Vector2.ZERO
 
 var _sprite: AnimatedSprite2D
 var _current_anim := ""
@@ -56,7 +58,7 @@ func _physics_process(delta: float) -> void:
         _play_anim("run")
     else:
         _play_anim("idle")
-    _sprite.flip_h = get_global_mouse_position().x < global_position.x
+    _sprite.flip_h = _get_aim_position().x < global_position.x
 
     fire_cooldown -= delta
     if fire_cooldown <= 0.0:
@@ -82,7 +84,7 @@ func _update_visual() -> void:
 
 func _fire() -> void:
     var origin := global_position + Vector2(0.0, -6.0)
-    var aim := (get_global_mouse_position() - origin).normalized()
+    var aim := (_get_aim_position() - origin).normalized()
     if aim == Vector2.ZERO:
         aim = Vector2.RIGHT
     var count: int = projectile_count
@@ -97,6 +99,12 @@ func _fire() -> void:
         projectile.position = global_position + direction * 12.0
         get_parent().add_child(projectile)
     AudioManager.play_sfx("shoot")
+
+
+func _get_aim_position() -> Vector2:
+    if aim_override_active:
+        return aim_override_target
+    return get_global_mouse_position()
 
 
 func apply_upgrade(upgrade_id: String) -> void:

@@ -2,7 +2,7 @@
 
 > 固定单屏的俯视角 2D 像素清怪生存游戏 · Windows 桌面 · Godot 4.8 + GDScript
 
-**当前状态：步骤 5 已完成。** v1 的功能已基本齐全：主菜单、设置、暂停、3 种普通怪 + 精英食人魔、经验球与三选一强化、5:00 Boss 战、胜负结算、本地记录、打包中文字体，以及 CC0 音效与循环 BGM 都已实现。剩余步骤 6（试玩/调参）与步骤 7（导出发布）。
+**当前状态：步骤 6 已完成。** v1 的功能与试玩验证均已齐全：主菜单、设置、暂停、3 种普通怪 + 精英食人魔、经验球与三选一强化、5:00 Boss 战、胜负结算、本地记录、打包中文字体，以及 CC0 音效与循环 BGM 都已实现；自动整局模拟与场景流转测试均通过。仅剩步骤 7（导出发布）。
 
 设计计划：[docs/PLAN.md](docs/PLAN.md) · 进度记录：[docs/PROGRESS.md](docs/PROGRESS.md) · 功能清单：[FEATURE.md](FEATURE.md)
 
@@ -35,7 +35,8 @@
 - ✅ **步骤 3：成长系统** — 经验球掉落/磁吸拾取、经验条与等级 HUD、升级暂停与三选一强化（4 种强化 + 应急治疗兜底）、排队升级、阶段 3 冒烟测试与截图
 - ✅ **步骤 4：Boss 与结算** — 5:00 Boss 大恶魔（冲刺 + 环形弹幕、Boss 血条、减量小怪）、击败 Boss 胜利、分数计算、胜利/失败结算与新纪录、SaveData 本地存档（最高击杀/最高分/最快通关）、阶段 4 冒烟测试与截图
 - ✅ **步骤 5：菜单、设置、字体与音频** — 主菜单（开始/设置/退出/本地记录）、暂停菜单（Esc）、设置面板（三种音量 + 全屏）、打包 OFL 中文字体、Kenney CC0 音效 + 原创循环 BGM、图标、阶段 5 冒烟测试与截图
-- ⬜ 下一步：步骤 6 试玩/调参 → 步骤 7 导出 `.exe`/`.pck` 并最终推送
+- ✅ **步骤 6：试玩与调参** — 自动整局模拟机器人（6 局：4 胜 2 负，完整流程无报错）、场景流转测试（菜单 → 游戏 → 暂停/菜单 → 重开 → 结算/菜单，13 项通过）；未改动数值，难度在可接受范围
+- ⬜ 下一步：步骤 7 导出 `.exe`/`.pck` 并最终推送
 - 详细进度与测试记录：[docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## 冒烟测试
@@ -78,6 +79,22 @@ E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace
 
 预期最后一行输出 `STAGE5_SMOKE_OK`。
 
+场景流转测试（headless，13 项检查）：
+
+```powershell
+E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/scene_flow.tscn
+```
+
+预期最后一行输出 `SCENE_FLOW_OK`。
+
+自动试玩机器人（headless，整局模拟）：
+
+```powershell
+E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/playtest_bot.tscn
+```
+
+输出一行 `PLAYTEST_BOT_RESULT ...`。它用简单走位/瞄准/强化选择策略跑完整一局，用于观察难度；步骤 6 共运行 6 次：4 次胜利（304.5–307.2 秒，等级 11），2 次在 Boss 前失败（242.8 秒、298.3 秒）。
+
 截图工具（需要桌面显示环境）：
 
 ```powershell
@@ -100,7 +117,7 @@ E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dunge
 | `assets/` | 美术素材、许可证；已有 0x72 素材与生成资源 |
 | `scenes/` | 场景：主场景、玩家、敌人、玩家飞弹、敌方弹幕、HUD |
 | `scripts/` | GDScript 脚本（主循环、玩家、敌人、弹幕、HUD、动画帧构建） |
-| `tests/` | 阶段 1/2/3/4/5 冒烟测试与截图工具 |
+| `tests/` | 阶段 1/2/3/4/5 冒烟测试、整局自动试玩、场景流转测试与截图工具 |
 | `docs/` | 设计计划、进度记录、截图 |
 | `build/` | 导出的 `.exe` / `.pck`（不提交） |
 | `FEATURE.md` | v1 功能清单与实现状态 |
