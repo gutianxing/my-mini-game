@@ -24,10 +24,14 @@ var _xp_bar: ProgressBar
 var _level_label: Label
 var _time_label: Label
 var _kills_label: Label
+var _boss_label: Label
+var _boss_bar: ProgressBar
+var _boss_phase := false
 var _notice_label: Label
 var _notice_time_left := 0.0
 var _upgrade_overlay: Control
 var _upgrade_cards: HBoxContainer
+var _record_label: Label
 
 
 func _ready() -> void:
@@ -128,6 +132,37 @@ func _build_ui() -> void:
     _style_label(_level_label)
     root.add_child(_level_label)
 
+    _boss_label = Label.new()
+    _boss_label.position = Vector2(200, 42)
+    _boss_label.size = Vector2(240, 18)
+    _boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _boss_label.add_theme_font_size_override("font_size", 12)
+    _style_label(_boss_label)
+    _boss_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.62))
+    _boss_label.visible = false
+    root.add_child(_boss_label)
+
+    _boss_bar = ProgressBar.new()
+    _boss_bar.position = Vector2(200, 62)
+    _boss_bar.size = Vector2(240, 10)
+    _boss_bar.show_percentage = false
+    _boss_bar.min_value = 0
+    _boss_bar.max_value = 100
+    _boss_bar.value = 100
+    var boss_bg := StyleBoxFlat.new()
+    boss_bg.bg_color = Color(0.08, 0.03, 0.07, 0.95)
+    boss_bg.border_width_left = 1
+    boss_bg.border_width_top = 1
+    boss_bg.border_width_right = 1
+    boss_bg.border_width_bottom = 1
+    boss_bg.border_color = Color(0.45, 0.2, 0.3, 1.0)
+    var boss_fill := StyleBoxFlat.new()
+    boss_fill.bg_color = Color(0.88, 0.2, 0.4, 1.0)
+    _boss_bar.add_theme_stylebox_override("background", boss_bg)
+    _boss_bar.add_theme_stylebox_override("fill", boss_fill)
+    _boss_bar.visible = false
+    root.add_child(_boss_bar)
+
     var controls := Label.new()
     controls.position = Vector2(170, 336)
     controls.size = Vector2(300, 18)
@@ -140,7 +175,7 @@ func _build_ui() -> void:
     root.add_child(controls)
 
     _notice_label = Label.new()
-    _notice_label.position = Vector2(170, 72)
+    _notice_label.position = Vector2(170, 84)
     _notice_label.size = Vector2(300, 24)
     _notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _notice_label.add_theme_font_size_override("font_size", 14)
@@ -181,6 +216,14 @@ func _build_ui() -> void:
     _summary_label.add_theme_font_size_override("font_size", 14)
     _style_label(_summary_label)
     box.add_child(_summary_label)
+
+    _record_label = Label.new()
+    _record_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _record_label.add_theme_font_size_override("font_size", 12)
+    _style_label(_record_label)
+    _record_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.45))
+    _record_label.visible = false
+    box.add_child(_record_label)
 
     _hint_label = Label.new()
     _hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -283,8 +326,31 @@ func set_level(level: int) -> void:
 
 
 func set_time(seconds_left: float) -> void:
+    if _boss_phase:
+        _time_label.text = "BOSS"
+        return
     var total := int(ceil(maxf(seconds_left, 0.0)))
     _time_label.text = "%02d:%02d" % [int(total / 60.0), total % 60]
+
+
+func set_boss_phase(active: bool) -> void:
+    _boss_phase = active
+    _boss_label.visible = active
+    _boss_bar.visible = active
+    if active:
+        _time_label.text = "BOSS"
+
+
+func set_boss_health(current: float, maximum: float) -> void:
+    _boss_label.text = "地牢领主  %d / %d" % [int(ceil(maxf(current, 0.0))), int(maximum)]
+    _boss_bar.max_value = maximum
+    _boss_bar.value = current
+
+
+func hide_boss_bar() -> void:
+    _boss_phase = false
+    _boss_label.visible = false
+    _boss_bar.visible = false
 
 
 func set_kills(count: int) -> void:
@@ -352,17 +418,28 @@ func _create_upgrade_card(option: Dictionary, index: int) -> Control:
     return card
 
 
-func show_result(victory: bool, survived_seconds: float, kills: int) -> void:
+func show_result(victory: bool, survived_seconds: float, kills: int, score: int, records: Dictionary) -> void:
     var total := int(ceil(maxf(survived_seconds, 0.0)))
     var time_text := "%02d:%02d" % [int(total / 60.0), total % 60]
     if victory:
-        _title_label.text = "撑过了 5 分钟！"
-        _hint_label.text = "Boss 战将在后续阶段加入 · 按 Enter / R 重新开始"
+        _title_label.text = "胜利！"
+        _hint_label.text = "地牢领主已被击败 · 按 Enter / R 重新开始"
     else:
         _title_label.text = "你倒下了"
         _hint_label.text = "按 Enter / R 或点击下方按钮重新开始"
-    _summary_label.text = "存活 %s · 击杀 %d" % [time_text, kills]
+    _summary_label.text = "存活 %s · 击杀 %d · 得分 %d" % [time_text, kills, score]
+    var new_records: Array[String] = []
+    if bool(records.get("new_best_kills", false)):
+        new_records.append("最高击杀")
+    if bool(records.get("new_best_score", false)):
+        new_records.append("最高分")
+    if bool(records.get("new_fastest_victory", false)):
+        new_records.append("最快通关")
+    _record_label.visible = new_records.size() > 0
+    if new_records.size() > 0:
+        _record_label.text = "新纪录：" + "、".join(PackedStringArray(new_records))
     _notice_label.visible = false
     _notice_time_left = 0.0
     _upgrade_overlay.visible = false
+    hide_boss_bar()
     _overlay.visible = true

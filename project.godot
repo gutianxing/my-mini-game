@@ -10,6 +10,10 @@ config/description="俯视角 2D 像素清怪生存小游戏：撑过 5 分钟�
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
+[autoload]
+
+SaveData="*res://scripts/save_data.gd"
+
 [display]
 
 window/size/viewport_width=640

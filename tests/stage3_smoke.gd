@@ -34,6 +34,10 @@ func _new_main():
 
 
 func _run() -> void:
+    SaveData.save_path = "user://stage3_test_save.json"
+    SaveData.reset_to_defaults()
+    SaveData.delete_save()
+
     var main = _new_main()
     await _wait_frames(3)
     main.spawn_timer = 9999.0
@@ -140,5 +144,6 @@ func _run() -> void:
     _check(main.state == MainScript.State.PLAYING and not get_tree().paused, "second choice resumes the game")
 
     get_tree().paused = false
+    SaveData.delete_save()
     print("STAGE3_SMOKE_OK" if _failures == 0 else "STAGE3_SMOKE_FAILED: %d" % _failures)
     get_tree().quit(0 if _failures == 0 else 1)

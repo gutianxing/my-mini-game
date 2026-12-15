@@ -29,6 +29,9 @@ func _capture(file_name: String) -> void:
 
 
 func _run() -> void:
+    SaveData.save_path = "user://capture_stage1_save.json"
+    SaveData.reset_to_defaults()
+    SaveData.delete_save()
     DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 
     var main = load("res://scenes/main.tscn").instantiate()
@@ -38,7 +41,7 @@ func _run() -> void:
     main._imp_intro_shown = true
     main._shaman_intro_shown = true
     main.elite_spawned = true
-    main.time_left = 163.0
+    main.elapsed_time = 137.0
     main.kills = 12
     main._update_hud()
 
@@ -66,4 +69,5 @@ func _run() -> void:
     await _capture("stage1_gameover.png")
 
     get_tree().paused = false
+    SaveData.delete_save()
     get_tree().quit(0)

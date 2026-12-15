@@ -47,6 +47,10 @@ func _find_enemy(main, kind: String):
 
 
 func _run() -> void:
+    SaveData.save_path = "user://stage2_test_save.json"
+    SaveData.reset_to_defaults()
+    SaveData.delete_save()
+
     var main = _new_main()
     await _wait_frames(3)
     main.spawn_timer = 9999.0
@@ -100,7 +104,7 @@ func _run() -> void:
     await _wait_frames(2)
 
     # Elite ogre appears at 2:30 elapsed, with a notice, and only once.
-    main.time_left = MainScript.MATCH_TIME - MainScript.ELITE_TIME
+    main.elapsed_time = MainScript.ELITE_TIME
     await _wait_frames(3)
     _check(main.elite_spawned, "elite flag is set at 2:30 elapsed")
     var ogre = _find_enemy(main, "ogre")
@@ -136,5 +140,6 @@ func _run() -> void:
     )
 
     get_tree().paused = false
+    SaveData.delete_save()
     print("STAGE2_SMOKE_OK" if _failures == 0 else "STAGE2_SMOKE_FAILED: %d" % _failures)
     get_tree().quit(0 if _failures == 0 else 1)

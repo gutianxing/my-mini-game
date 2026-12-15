@@ -2,13 +2,13 @@
 
 > 固定单屏的俯视角 2D 像素清怪生存游戏 · Windows 桌面 · Godot 4.8 + GDScript
 
-**当前状态：步骤 3 已完成。** 现在可以玩到 3 种普通怪（骷髅、小恶魔、兽人萨满）、2:30 精英食人魔、波次提示，以及经验球/升级时暂停/三选一强化；玩家可移动、瞄准、自动开火，带 5:00 倒计时、HUD、失败/占位结算与重新开始。Boss、菜单、音频、存档与导出还在后续阶段。
+**当前状态：步骤 4 已完成。** 现在是一局完整的流程：3 种普通怪（骷髅、小恶魔、兽人萨满）、2:30 精英食人魔、经验球与三选一强化；5:00 地牢领主（Boss）登场，击败它胜利；失败/胜利结算、得分和本地最佳记录已实现。主菜单/暂停/设置、音频、打包字体与导出还在步骤 5–7。
 
 设计计划：[docs/PLAN.md](docs/PLAN.md) · 进度记录：[docs/PROGRESS.md](docs/PROGRESS.md) · 功能清单：[FEATURE.md](FEATURE.md)
 
-![步骤 3 游戏画面](docs/screenshots/stage3_gameplay.png)
+![Boss 战画面](docs/screenshots/stage4_boss.png)
 
-![升级三选一](docs/screenshots/stage3_upgrade.png)
+![胜利结算](docs/screenshots/stage4_victory.png)
 
 ## 游戏简介
 
@@ -20,7 +20,7 @@
 - **操作**：WASD 或方向键移动；鼠标瞄准；自动开火，无需点击鼠标。
 - **当前敌人**：骷髅（慢速近战）、小恶魔（快速低血量）、兽人萨满（远程弹幕），以及 2:30 出现的精英食人魔。
 - **成长**：击杀掉落经验球（骷髅/小恶魔 1、兽人萨满 2、食人魔 10）；升级时暂停并从 3 个强化中选 1 个（点击卡片或按数字键 1 / 2 / 3），包括射速、伤害、分裂飞弹、生命上限/回血与应急治疗。
-- **一局结束**：生命归零 → 失败结算；5:00 倒计时到 0 → 目前的占位结算（Boss 战将在步骤 4 实现）。
+- **一局流程**：生命归零 → 失败结算；5:00 地牢领主（Boss）登场，击败 Boss → 胜利结算；Boss 战期间小怪刷新降低。
 - **重新开始**：结算后按 Enter 或 R，或点击“重新开始”按钮。
 - 当前中文界面使用系统自带中文字体（Windows 上通常为微软雅黑等）；随工程打包像素字体的工作安排在步骤 5。
 
@@ -32,12 +32,13 @@
 - ✅ **步骤 1：最小可玩循环** — 玩家移动/瞄准/自动开火、骷髅敌人与接触伤害、无敌帧、5:00 倒计时、基础 HUD、失败/占位结算、重新开始、冒烟测试与截图
 - ✅ **步骤 2：敌人与波次** — 小恶魔、兽人萨满（远程弹幕）、2:30 精英食人魔、波次导演与入战提示、泛化敌人配置、敌方弹幕、阶段 2 冒烟测试与截图
 - ✅ **步骤 3：成长系统** — 经验球掉落/磁吸拾取、经验条与等级 HUD、升级暂停与三选一强化（4 种强化 + 应急治疗兜底）、排队升级、阶段 3 冒烟测试与截图
-- ⬜ 下一步：步骤 4 — Boss 战、分数与结算、存档
+- ✅ **步骤 4：Boss 与结算** — 5:00 Boss 大恶魔（冲刺 + 环形弹幕、Boss 血条、减量小怪）、击败 Boss 胜利、分数计算、胜利/失败结算与新纪录、SaveData 本地存档（最高击杀/最高分/最快通关）、阶段 4 冒烟测试与截图
+- ⬜ 下一步：步骤 5 — 主菜单/暂停/设置、打包中文字体、CC0 音效与 BGM
 - 详细进度与测试记录：[docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## 冒烟测试
 
-阶段 1（headless，23 项检查）：
+阶段 1（headless，25 项检查）：
 
 ```powershell
 E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/stage1_smoke.tscn
@@ -59,10 +60,18 @@ E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace
 
 预期最后一行输出 `STAGE3_SMOKE_OK`。
 
+阶段 4（headless，29 项检查）：
+
+```powershell
+E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/stage4_smoke.tscn
+```
+
+预期最后一行输出 `STAGE4_SMOKE_OK`。
+
 截图工具（需要桌面显示环境）：
 
 ```powershell
-E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/capture_stage3.tscn
+E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dungeon-survivor --fixed-fps 60 res://tests/capture_stage4.tscn
 ```
 
 输出到 `docs/screenshots/`。
@@ -81,7 +90,7 @@ E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dunge
 | `assets/` | 美术素材、许可证；已有 0x72 素材与生成资源 |
 | `scenes/` | 场景：主场景、玩家、敌人、玩家飞弹、敌方弹幕、HUD |
 | `scripts/` | GDScript 脚本（主循环、玩家、敌人、弹幕、HUD、动画帧构建） |
-| `tests/` | 阶段 1/2/3 冒烟测试与截图工具 |
+| `tests/` | 阶段 1/2/3/4 冒烟测试与截图工具 |
 | `docs/` | 设计计划、进度记录、截图 |
 | `build/` | 导出的 `.exe` / `.pck`（不提交） |
 | `FEATURE.md` | v1 功能清单与实现状态 |

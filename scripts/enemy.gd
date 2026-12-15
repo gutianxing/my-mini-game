@@ -58,6 +58,26 @@ const ENEMY_CONFIG := {
         "run_fps": 7.0,
         "xp_value": 10,
     },
+    "big_demon": {
+        "actor": "big_demon",
+        "max_health": 1200.0,
+        "speed": 55.0,
+        "contact_damage": 20.0,
+        "contact_distance": 28.0,
+        "body_radius": 14.0,
+        "is_ranged": false,
+        "is_boss": true,
+        "dash_interval": 3.5,
+        "dash_speed": 190.0,
+        "dash_duration": 0.45,
+        "ring_interval": 4.5,
+        "ring_bullet_count": 12,
+        "ring_bullet_speed": 115.0,
+        "ring_bullet_damage": 8.0,
+        "idle_fps": 5.0,
+        "run_fps": 8.0,
+        "xp_value": 0,
+    },
 }
 
 const BOUNDS_MIN := Vector2(24.0, 24.0)
@@ -76,11 +96,23 @@ var fire_interval := 2.2
 var projectile_damage := 8.0
 var projectile_speed := 150.0
 var xp_value := 1
+var is_boss := false
+var dash_interval := 3.5
+var dash_speed := 190.0
+var dash_duration := 0.45
+var ring_interval := 4.5
+var ring_bullet_count := 12
+var ring_bullet_speed := 115.0
+var ring_bullet_damage := 8.0
 
 var _config: Dictionary = {}
 var _dead := false
 var _hit_flash_timer := 0.0
 var _fire_cooldown := 0.0
+var _dash_cooldown := 0.0
+var _dash_time_left := 0.0
+var _dash_direction := Vector2.RIGHT
+var _ring_cooldown := 0.0
 var _sprite: AnimatedSprite2D
 var _current_anim := ""
 
@@ -99,7 +131,17 @@ func setup(enemy_kind: String) -> void:
     projectile_damage = float(_config.get("projectile_damage", 8.0))
     projectile_speed = float(_config.get("projectile_speed", 150.0))
     xp_value = int(_config.get("xp_value", 1))
+    is_boss = bool(_config.get("is_boss", false))
+    dash_interval = float(_config.get("dash_interval", 3.5))
+    dash_speed = float(_config.get("dash_speed", 190.0))
+    dash_duration = float(_config.get("dash_duration", 0.45))
+    ring_interval = float(_config.get("ring_interval", 4.5))
+    ring_bullet_count = int(_config.get("ring_bullet_count", 12))
+    ring_bullet_speed = float(_config.get("ring_bullet_speed", 115.0))
+    ring_bullet_damage = float(_config.get("ring_bullet_damage", 8.0))
     _fire_cooldown = randf_range(0.6, 1.4) if is_ranged else 0.0
+    _dash_cooldown = dash_interval
+    _ring_cooldown = ring_interval
 
 
 func _ready() -> void:
@@ -134,7 +176,9 @@ func _physics_process(delta: float) -> void:
         return
     var to_player: Vector2 = player.global_position - global_position
     var distance := to_player.length()
-    if is_ranged:
+    if is_boss:
+        _update_boss(delta, to_player, distance)
+    elif is_ranged:
         _update_ranged(delta, to_player, distance)
     else:
         _update_melee(to_player, distance)
@@ -173,6 +217,47 @@ func _update_ranged(delta: float, to_player: Vector2, distance: float) -> void:
     if _fire_cooldown <= 0.0 and distance <= 420.0:
         _fire_projectile(to_player)
         _fire_cooldown = fire_interval
+
+
+func _update_boss(delta: float, to_player: Vector2, distance: float) -> void:
+    _dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+    _ring_cooldown = maxf(0.0, _ring_cooldown - delta)
+    if _dash_time_left > 0.0:
+        _dash_time_left = maxf(0.0, _dash_time_left - delta)
+        velocity = _dash_direction * dash_speed
+        move_and_slide()
+    else:
+        if distance > 1.0:
+            velocity = to_player / distance * speed
+            move_and_slide()
+            _sprite.flip_h = velocity.x < 0.0
+        else:
+            velocity = Vector2.ZERO
+        if _dash_cooldown <= 0.0 and distance > 1.0:
+            _dash_direction = to_player / distance
+            _dash_time_left = dash_duration
+            _dash_cooldown = dash_interval
+    global_position = global_position.clamp(BOUNDS_MIN, BOUNDS_MAX)
+    _play_anim("run")
+    if _ring_cooldown <= 0.0:
+        _fire_ring()
+        _ring_cooldown = ring_interval
+    var current_distance: float = player.global_position.distance_to(global_position)
+    if contact_damage > 0.0 and current_distance <= contact_distance and player.has_method("take_damage"):
+        player.take_damage(contact_damage)
+
+
+func _fire_ring() -> void:
+    var count := maxi(1, ring_bullet_count)
+    for i in range(count):
+        var angle := TAU * float(i) / float(count)
+        var direction := Vector2.RIGHT.rotated(angle)
+        var projectile = ENEMY_PROJECTILE_SCENE.instantiate()
+        projectile.direction = direction
+        projectile.speed = ring_bullet_speed
+        projectile.damage = ring_bullet_damage
+        projectile.position = global_position + direction * 14.0
+        get_parent().add_child(projectile)
 
 
 func _fire_projectile(to_player: Vector2) -> void:

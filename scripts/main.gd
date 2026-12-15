@@ -20,6 +20,10 @@ const IMP_UNLOCK_TIME := 20.0
 const SHAMAN_UNLOCK_TIME := 60.0
 const ELITE_TIME := 150.0
 const MIX_CHANGE_TIME := 120.0
+const BOSS_ADD_INTERVAL := 2.6
+const BOSS_ADD_MAX_ALIVE := 14
+const SCORE_PER_KILL := 10
+const VICTORY_SCORE_BONUS := 500
 
 const UPGRADE_ORDER := ["fire_rate", "damage", "multishot", "vitality"]
 const UPGRADE_CAPS := {
@@ -39,11 +43,15 @@ const UPGRADE_INFO := {
 enum State { PLAYING, UPGRADE, GAME_OVER, VICTORY }
 
 var state: State = State.PLAYING
+var elapsed_time := 0.0
 var time_left := MATCH_TIME
 var kills := 0
 var alive_enemies := 0
 var spawn_timer := FIRST_SPAWN_DELAY
 var elite_spawned := false
+var boss_spawned := false
+var boss
+var boss_add_timer := 0.0
 
 var level := 1
 var xp := 0
@@ -92,25 +100,45 @@ func _process(delta: float) -> void:
     if state != State.PLAYING:
         return
 
-    time_left = maxf(0.0, time_left - delta)
+    elapsed_time += delta
+    time_left = maxf(0.0, MATCH_TIME - elapsed_time)
 
     if player.health <= 0.0:
         _set_result(false)
         return
-    if time_left <= 0.0:
-        _set_result(true)
-        return
 
-    var elapsed := MATCH_TIME - time_left
-    _update_director(elapsed)
+    if not boss_spawned and time_left <= 0.0:
+        _spawn_boss()
 
-    spawn_timer -= delta
-    if spawn_timer <= 0.0:
-        if alive_enemies < MAX_ALIVE_ENEMIES:
-            spawn_enemy(_pick_normal_kind(elapsed))
-        spawn_timer = _current_spawn_interval()
+    if boss_spawned:
+        _update_boss_adds(delta)
+    else:
+        _update_director(elapsed_time)
+        spawn_timer -= delta
+        if spawn_timer <= 0.0:
+            if alive_enemies < MAX_ALIVE_ENEMIES:
+                spawn_enemy(_pick_normal_kind(elapsed_time))
+            spawn_timer = _current_spawn_interval(elapsed_time)
 
     _update_hud()
+
+
+func _spawn_boss() -> void:
+    boss_spawned = true
+    boss = spawn_enemy("big_demon")
+    boss.position = Vector2(320.0, 96.0)
+    boss_add_timer = BOSS_ADD_INTERVAL
+    hud.set_boss_phase(true)
+    hud.set_boss_health(boss.health, boss.max_health)
+    hud.show_notice("地牢领主降临！", 2.6)
+
+
+func _update_boss_adds(delta: float) -> void:
+    boss_add_timer -= delta
+    if boss_add_timer <= 0.0:
+        if alive_enemies < BOSS_ADD_MAX_ALIVE:
+            spawn_enemy("skeleton" if rng.randf() < 0.55 else "imp")
+        boss_add_timer = BOSS_ADD_INTERVAL
 
 
 func _update_director(elapsed: float) -> void:
@@ -145,8 +173,7 @@ func _pick_normal_kind(elapsed: float) -> String:
     return "orc_shaman"
 
 
-func _current_spawn_interval() -> float:
-    var elapsed := MATCH_TIME - time_left
+func _current_spawn_interval(elapsed: float) -> float:
     return lerpf(
         SPAWN_START_INTERVAL,
         SPAWN_END_INTERVAL,
@@ -188,6 +215,10 @@ func _on_enemy_died(enemy_kind: String, death_position: Vector2, xp_value: int) 
     alive_enemies = maxi(0, alive_enemies - 1)
     if xp_value > 0:
         spawn_xp_orb(death_position, xp_value)
+    if enemy_kind == "big_demon":
+        boss = null
+        _set_result(true)
+        return
     _update_hud()
 
 
@@ -283,6 +314,15 @@ func _update_hud() -> void:
     hud.set_kills(kills)
     hud.set_xp(float(xp), float(xp_to_next))
     hud.set_level(level)
+    if boss != null and is_instance_valid(boss):
+        hud.set_boss_health(boss.health, boss.max_health)
+
+
+func _compute_score(victory: bool) -> int:
+    var score := kills * SCORE_PER_KILL + int(elapsed_time)
+    if victory:
+        score += VICTORY_SCORE_BONUS
+    return score
 
 
 func _set_result(victory: bool) -> void:
@@ -292,8 +332,9 @@ func _set_result(victory: bool) -> void:
     if victory:
         time_left = 0.0
     _update_hud()
-    var survived := MATCH_TIME - time_left
-    hud.show_result(victory, survived, kills)
+    var score := _compute_score(victory)
+    var records: Dictionary = SaveData.record_run(victory, kills, score, elapsed_time)
+    hud.show_result(victory, elapsed_time, kills, score, records)
     get_tree().paused = true
 
 

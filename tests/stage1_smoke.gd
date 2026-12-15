@@ -47,6 +47,10 @@ func _find_enemy(main):
 
 
 func _run() -> void:
+    SaveData.save_path = "user://stage1_test_save.json"
+    SaveData.reset_to_defaults()
+    SaveData.delete_save()
+
     var main = _new_main()
     await _wait_frames(3)
 
@@ -135,9 +139,14 @@ func _run() -> void:
     await _wait_frames(2)
     _check(main.alive_enemies == 0, "alive count is zero after the projectile test")
 
-    main.time_left = 0.05
-    await _wait_frames(6)
-    _check(main.state == MainScript.State.VICTORY, "timer reaching zero enters the VICTORY state")
+    main.elapsed_time = MainScript.MATCH_TIME - 0.02
+    await _wait_frames(5)
+    _check(main.boss_spawned and main.boss != null, "timer reaching zero spawns the boss")
+    _check(main.state == MainScript.State.PLAYING, "run continues into the boss fight")
+    if main.boss != null:
+        main.boss.take_damage(999999.0)
+    await _wait_frames(3)
+    _check(main.state == MainScript.State.VICTORY, "defeating the boss enters the VICTORY state")
     _check(get_tree().paused, "tree is paused on VICTORY")
     _check(main.hud._overlay.visible, "result overlay is visible on VICTORY")
 
@@ -159,5 +168,6 @@ func _run() -> void:
     _check(main.hud._title_label.text == "你倒下了", "game-over title is shown")
 
     get_tree().paused = false
+    SaveData.delete_save()
     print("STAGE1_SMOKE_OK" if _failures == 0 else "STAGE1_SMOKE_FAILED: %d" % _failures)
     get_tree().quit(0 if _failures == 0 else 1)
