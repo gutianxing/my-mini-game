@@ -1,6 +1,6 @@
 extends CharacterBody2D
 
-signal died
+signal died(enemy_kind: String, death_position: Vector2, xp: int)
 
 const SpriteFramesBuilder := preload("res://scripts/sprite_frames_builder.gd")
 const ENEMY_PROJECTILE_SCENE := preload("res://scenes/enemy_projectile.tscn")
@@ -16,6 +16,7 @@ const ENEMY_CONFIG := {
         "is_ranged": false,
         "idle_fps": 7.0,
         "run_fps": 9.0,
+        "xp_value": 1,
     },
     "imp": {
         "actor": "imp",
@@ -27,6 +28,7 @@ const ENEMY_CONFIG := {
         "is_ranged": false,
         "idle_fps": 8.0,
         "run_fps": 12.0,
+        "xp_value": 1,
     },
     "orc_shaman": {
         "actor": "orc_shaman",
@@ -42,6 +44,7 @@ const ENEMY_CONFIG := {
         "projectile_speed": 150.0,
         "idle_fps": 6.0,
         "run_fps": 8.0,
+        "xp_value": 2,
     },
     "ogre": {
         "actor": "ogre",
@@ -53,6 +56,7 @@ const ENEMY_CONFIG := {
         "is_ranged": false,
         "idle_fps": 5.0,
         "run_fps": 7.0,
+        "xp_value": 10,
     },
 }
 
@@ -71,6 +75,7 @@ var preferred_distance := 0.0
 var fire_interval := 2.2
 var projectile_damage := 8.0
 var projectile_speed := 150.0
+var xp_value := 1
 
 var _config: Dictionary = {}
 var _dead := false
@@ -93,6 +98,7 @@ func setup(enemy_kind: String) -> void:
     fire_interval = float(_config.get("fire_interval", 2.2))
     projectile_damage = float(_config.get("projectile_damage", 8.0))
     projectile_speed = float(_config.get("projectile_speed", 150.0))
+    xp_value = int(_config.get("xp_value", 1))
     _fire_cooldown = randf_range(0.6, 1.4) if is_ranged else 0.0
 
 
@@ -195,5 +201,5 @@ func take_damage(amount: float) -> void:
     _hit_flash_timer = 0.08
     if health <= 0.0:
         _dead = true
-        died.emit()
+        died.emit(kind, global_position, xp_value)
         queue_free()

@@ -1,9 +1,10 @@
 extends CanvasLayer
 
 signal restart_requested
+signal upgrade_chosen(upgrade_id: String)
 
-# Stage 1 uses the operating system's CJK font so the HUD is readable in Chinese.
-# The bundled pixel font from the plan is still scheduled for the later polish step.
+# The current build uses the operating system's CJK font so Chinese UI text is readable.
+# Bundling a pixel font from the plan is scheduled for the polish step.
 const FONT_NAMES := [
     "Microsoft YaHei UI",
     "Microsoft YaHei",
@@ -19,10 +20,14 @@ var _summary_label: Label
 var _hint_label: Label
 var _hp_label: Label
 var _hp_bar: ProgressBar
+var _xp_bar: ProgressBar
+var _level_label: Label
 var _time_label: Label
 var _kills_label: Label
 var _notice_label: Label
 var _notice_time_left := 0.0
+var _upgrade_overlay: Control
+var _upgrade_cards: HBoxContainer
 
 
 func _ready() -> void:
@@ -32,6 +37,8 @@ func _ready() -> void:
     set_health(100.0, 100.0)
     set_time(300.0)
     set_kills(0)
+    set_xp(0.0, 5.0)
+    set_level(1)
 
 
 func _build_ui() -> void:
@@ -62,18 +69,38 @@ func _build_ui() -> void:
     _hp_bar.min_value = 0
     _hp_bar.max_value = 100
     _hp_bar.value = 100
-    var bg_style := StyleBoxFlat.new()
-    bg_style.bg_color = Color(0.06, 0.04, 0.09, 0.92)
-    bg_style.border_width_left = 1
-    bg_style.border_width_top = 1
-    bg_style.border_width_right = 1
-    bg_style.border_width_bottom = 1
-    bg_style.border_color = Color(0.34, 0.27, 0.4, 1.0)
-    var fill_style := StyleBoxFlat.new()
-    fill_style.bg_color = Color(0.82, 0.18, 0.32, 1.0)
-    _hp_bar.add_theme_stylebox_override("background", bg_style)
-    _hp_bar.add_theme_stylebox_override("fill", fill_style)
+    var hp_bg := StyleBoxFlat.new()
+    hp_bg.bg_color = Color(0.06, 0.04, 0.09, 0.92)
+    hp_bg.border_width_left = 1
+    hp_bg.border_width_top = 1
+    hp_bg.border_width_right = 1
+    hp_bg.border_width_bottom = 1
+    hp_bg.border_color = Color(0.34, 0.27, 0.4, 1.0)
+    var hp_fill := StyleBoxFlat.new()
+    hp_fill.bg_color = Color(0.82, 0.18, 0.32, 1.0)
+    _hp_bar.add_theme_stylebox_override("background", hp_bg)
+    _hp_bar.add_theme_stylebox_override("fill", hp_fill)
     root.add_child(_hp_bar)
+
+    _xp_bar = ProgressBar.new()
+    _xp_bar.position = Vector2(16, 44)
+    _xp_bar.size = Vector2(160, 6)
+    _xp_bar.show_percentage = false
+    _xp_bar.min_value = 0
+    _xp_bar.max_value = 100
+    _xp_bar.value = 0
+    var xp_bg := StyleBoxFlat.new()
+    xp_bg.bg_color = Color(0.05, 0.06, 0.1, 0.92)
+    xp_bg.border_width_left = 1
+    xp_bg.border_width_top = 1
+    xp_bg.border_width_right = 1
+    xp_bg.border_width_bottom = 1
+    xp_bg.border_color = Color(0.24, 0.35, 0.48, 1.0)
+    var xp_fill := StyleBoxFlat.new()
+    xp_fill.bg_color = Color(0.24, 0.78, 0.88, 1.0)
+    _xp_bar.add_theme_stylebox_override("background", xp_bg)
+    _xp_bar.add_theme_stylebox_override("fill", xp_fill)
+    root.add_child(_xp_bar)
 
     _time_label = Label.new()
     _time_label.position = Vector2(240, 2)
@@ -93,6 +120,14 @@ func _build_ui() -> void:
     _style_label(_kills_label)
     root.add_child(_kills_label)
 
+    _level_label = Label.new()
+    _level_label.position = Vector2(460, 30)
+    _level_label.size = Vector2(164, 20)
+    _level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    _level_label.text = "等级 1"
+    _style_label(_level_label)
+    root.add_child(_level_label)
+
     var controls := Label.new()
     controls.position = Vector2(170, 336)
     controls.size = Vector2(300, 18)
@@ -105,7 +140,7 @@ func _build_ui() -> void:
     root.add_child(controls)
 
     _notice_label = Label.new()
-    _notice_label.position = Vector2(170, 48)
+    _notice_label.position = Vector2(170, 72)
     _notice_label.size = Vector2(300, 24)
     _notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _notice_label.add_theme_font_size_override("font_size", 14)
@@ -161,6 +196,46 @@ func _build_ui() -> void:
     restart_button.pressed.connect(_on_restart_button_pressed)
     box.add_child(restart_button)
 
+    _upgrade_overlay = Control.new()
+    _upgrade_overlay.name = "UpgradeOverlay"
+    _upgrade_overlay.visible = false
+    _upgrade_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    root.add_child(_upgrade_overlay)
+    _upgrade_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    var upgrade_dim := ColorRect.new()
+    upgrade_dim.color = Color(0.02, 0.015, 0.04, 0.86)
+    upgrade_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+    _upgrade_overlay.add_child(upgrade_dim)
+    upgrade_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    var upgrade_center := CenterContainer.new()
+    _upgrade_overlay.add_child(upgrade_center)
+    upgrade_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    var upgrade_box := VBoxContainer.new()
+    upgrade_box.add_theme_constant_override("separation", 10)
+    upgrade_center.add_child(upgrade_box)
+
+    var upgrade_title := Label.new()
+    upgrade_title.text = "升级！选择一项强化"
+    upgrade_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    upgrade_title.add_theme_font_size_override("font_size", 24)
+    _style_label(upgrade_title)
+    upgrade_box.add_child(upgrade_title)
+
+    var upgrade_hint := Label.new()
+    upgrade_hint.text = "点击卡片，或按数字键 1 / 2 / 3"
+    upgrade_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    upgrade_hint.add_theme_font_size_override("font_size", 12)
+    _style_label(upgrade_hint)
+    upgrade_box.add_child(upgrade_hint)
+
+    _upgrade_cards = HBoxContainer.new()
+    _upgrade_cards.add_theme_constant_override("separation", 12)
+    _upgrade_cards.alignment = BoxContainer.ALIGNMENT_CENTER
+    upgrade_box.add_child(_upgrade_cards)
+
 
 func _style_label(label: Label) -> void:
     label.add_theme_color_override("font_color", Color(0.95, 0.94, 1.0))
@@ -188,10 +263,23 @@ func _on_restart_button_pressed() -> void:
     restart_requested.emit()
 
 
+func _on_upgrade_button_pressed(upgrade_id: String) -> void:
+    upgrade_chosen.emit(upgrade_id)
+
+
 func set_health(current: float, maximum: float) -> void:
     _hp_label.text = "生命 %d / %d" % [int(ceil(maxf(current, 0.0))), int(maximum)]
     _hp_bar.max_value = maximum
     _hp_bar.value = current
+
+
+func set_xp(current: float, needed: float) -> void:
+    _xp_bar.max_value = needed
+    _xp_bar.value = current
+
+
+func set_level(level: int) -> void:
+    _level_label.text = "等级 %d" % level
 
 
 func set_time(seconds_left: float) -> void:
@@ -201,6 +289,67 @@ func set_time(seconds_left: float) -> void:
 
 func set_kills(count: int) -> void:
     _kills_label.text = "击杀 %d" % count
+
+
+func show_upgrade(options: Array) -> void:
+    for child in _upgrade_cards.get_children():
+        _upgrade_cards.remove_child(child)
+        child.queue_free()
+    for i in range(options.size()):
+        _upgrade_cards.add_child(_create_upgrade_card(options[i], i))
+    _upgrade_overlay.visible = true
+
+
+func hide_upgrade() -> void:
+    _upgrade_overlay.visible = false
+
+
+func _create_upgrade_card(option: Dictionary, index: int) -> Control:
+    var card := PanelContainer.new()
+    card.custom_minimum_size = Vector2(186, 170)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.11, 0.075, 0.16, 0.98)
+    style.border_width_left = 2
+    style.border_width_top = 2
+    style.border_width_right = 2
+    style.border_width_bottom = 2
+    style.border_color = Color(0.55, 0.42, 0.72, 1.0)
+    style.content_margin_left = 10.0
+    style.content_margin_top = 10.0
+    style.content_margin_right = 10.0
+    style.content_margin_bottom = 10.0
+    card.add_theme_stylebox_override("panel", style)
+
+    var box := VBoxContainer.new()
+    box.add_theme_constant_override("separation", 6)
+    card.add_child(box)
+
+    var name_label := Label.new()
+    name_label.text = str(option.get("title", "强化"))
+    name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    name_label.add_theme_font_size_override("font_size", 16)
+    _style_label(name_label)
+    name_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.45))
+    box.add_child(name_label)
+
+    var desc_label := Label.new()
+    desc_label.text = str(option.get("description", ""))
+    desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    desc_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    desc_label.add_theme_font_size_override("font_size", 12)
+    _style_label(desc_label)
+    box.add_child(desc_label)
+
+    var button := Button.new()
+    button.text = "选择 (%d)" % (index + 1)
+    button.custom_minimum_size = Vector2(140, 30)
+    button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    button.add_theme_font_size_override("font_size", 14)
+    var upgrade_id := str(option.get("id", ""))
+    button.pressed.connect(_on_upgrade_button_pressed.bind(upgrade_id))
+    box.add_child(button)
+    return card
 
 
 func show_result(victory: bool, survived_seconds: float, kills: int) -> void:
@@ -215,4 +364,5 @@ func show_result(victory: bool, survived_seconds: float, kills: int) -> void:
     _summary_label.text = "存活 %s · 击杀 %d" % [time_text, kills]
     _notice_label.visible = false
     _notice_time_left = 0.0
+    _upgrade_overlay.visible = false
     _overlay.visible = true

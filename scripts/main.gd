@@ -2,6 +2,7 @@ extends Node2D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
+const XP_ORB_SCENE := preload("res://scenes/xp_orb.tscn")
 const HUD_SCENE := preload("res://scenes/hud.tscn")
 const BACKGROUND := preload("res://assets/generated/bg_arena.png")
 
@@ -20,7 +21,22 @@ const SHAMAN_UNLOCK_TIME := 60.0
 const ELITE_TIME := 150.0
 const MIX_CHANGE_TIME := 120.0
 
-enum State { PLAYING, GAME_OVER, VICTORY }
+const UPGRADE_ORDER := ["fire_rate", "damage", "multishot", "vitality"]
+const UPGRADE_CAPS := {
+    "fire_rate": 5,
+    "damage": 5,
+    "multishot": 3,
+    "vitality": 5,
+}
+const UPGRADE_INFO := {
+    "fire_rate": {"title": "迅捷咏唱", "description": "攻击速度 +15%"},
+    "damage": {"title": "奥术强化", "description": "魔法飞弹伤害 +25%"},
+    "multishot": {"title": "分裂飞弹", "description": "每次多发射 1 枚飞弹"},
+    "vitality": {"title": "生命涌动", "description": "生命上限 +20，并回复 20 点生命"},
+    "emergency_heal": {"title": "应急治疗", "description": "立即恢复 30% 最大生命"},
+}
+
+enum State { PLAYING, UPGRADE, GAME_OVER, VICTORY }
 
 var state: State = State.PLAYING
 var time_left := MATCH_TIME
@@ -28,6 +44,13 @@ var kills := 0
 var alive_enemies := 0
 var spawn_timer := FIRST_SPAWN_DELAY
 var elite_spawned := false
+
+var level := 1
+var xp := 0
+var xp_to_next := 5
+var pending_level_ups := 0
+var upgrade_levels := {}
+var _current_offer: Array = []
 
 var world: Node2D
 var player
@@ -61,6 +84,7 @@ func _ready() -> void:
     hud = HUD_SCENE.instantiate()
     add_child(hud)
     hud.restart_requested.connect(_restart)
+    hud.upgrade_chosen.connect(_on_upgrade_chosen)
     _update_hud()
 
 
@@ -159,9 +183,95 @@ func _pick_spawn_position() -> Vector2:
     return pos
 
 
-func _on_enemy_died() -> void:
+func _on_enemy_died(enemy_kind: String, death_position: Vector2, xp_value: int) -> void:
     kills += 1
     alive_enemies = maxi(0, alive_enemies - 1)
+    if xp_value > 0:
+        spawn_xp_orb(death_position, xp_value)
+    _update_hud()
+
+
+func spawn_xp_orb(at_position: Vector2, value: int = 1) -> void:
+    var orb = XP_ORB_SCENE.instantiate()
+    orb.position = at_position
+    orb.value = value
+    orb.player = player
+    world.add_child(orb)
+    orb.collected.connect(_on_xp_collected)
+
+
+func _on_xp_collected(value: int) -> void:
+    if state == State.GAME_OVER or state == State.VICTORY:
+        return
+    xp += value
+    while xp >= xp_to_next:
+        xp -= xp_to_next
+        level += 1
+        pending_level_ups += 1
+        xp_to_next = _xp_threshold(level)
+    _update_hud()
+    if pending_level_ups > 0 and state == State.PLAYING:
+        _begin_upgrade()
+
+
+func _xp_threshold(for_level: int) -> int:
+    return 5 + (for_level - 1) * 5
+
+
+func _begin_upgrade() -> void:
+    state = State.UPGRADE
+    get_tree().paused = true
+    _offer_next_upgrade()
+
+
+func _offer_next_upgrade() -> void:
+    _current_offer.clear()
+    var candidates: Array = []
+    for upgrade_id in UPGRADE_ORDER:
+        if int(upgrade_levels.get(upgrade_id, 0)) < int(UPGRADE_CAPS[upgrade_id]):
+            candidates.append(upgrade_id)
+    candidates.shuffle()
+    var offers: Array = []
+    for upgrade_id in candidates.slice(0, 3):
+        _current_offer.append(upgrade_id)
+        offers.append(_make_upgrade_offer(upgrade_id))
+    while offers.size() < 3:
+        _current_offer.append("emergency_heal")
+        offers.append(_make_upgrade_offer("emergency_heal"))
+    hud.show_upgrade(offers)
+
+
+func _make_upgrade_offer(upgrade_id: String) -> Dictionary:
+    var info: Dictionary = UPGRADE_INFO.get(upgrade_id, {"title": upgrade_id, "description": ""})
+    var description: String = info["description"]
+    if UPGRADE_CAPS.has(upgrade_id):
+        var current_level := int(upgrade_levels.get(upgrade_id, 0))
+        var cap := int(UPGRADE_CAPS[upgrade_id])
+        description += "\n当前 Lv.%d / %d" % [current_level, cap]
+    else:
+        description += "\n可重复选择"
+    return {
+        "id": upgrade_id,
+        "title": info["title"],
+        "description": description,
+    }
+
+
+func _on_upgrade_chosen(upgrade_id: String) -> void:
+    if state != State.UPGRADE:
+        return
+    if not _current_offer.has(upgrade_id):
+        return
+    if UPGRADE_CAPS.has(upgrade_id):
+        upgrade_levels[upgrade_id] = int(upgrade_levels.get(upgrade_id, 0)) + 1
+    player.apply_upgrade(upgrade_id)
+    pending_level_ups = maxi(0, pending_level_ups - 1)
+    hud.hide_upgrade()
+    if pending_level_ups > 0:
+        _offer_next_upgrade()
+    else:
+        state = State.PLAYING
+        get_tree().paused = false
     _update_hud()
 
 
@@ -171,6 +281,8 @@ func _update_hud() -> void:
     hud.set_health(player.health, player.max_health)
     hud.set_time(time_left)
     hud.set_kills(kills)
+    hud.set_xp(float(xp), float(xp_to_next))
+    hud.set_level(level)
 
 
 func _set_result(victory: bool) -> void:
@@ -191,7 +303,21 @@ func _restart() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-    if state == State.PLAYING:
+    if state == State.UPGRADE:
+        if event is InputEventKey and event.pressed and not event.echo:
+            var index := -1
+            match event.keycode:
+                KEY_1:
+                    index = 0
+                KEY_2:
+                    index = 1
+                KEY_3:
+                    index = 2
+            if index >= 0 and index < _current_offer.size():
+                _on_upgrade_chosen(_current_offer[index])
+                get_viewport().set_input_as_handled()
+        return
+    if state != State.GAME_OVER and state != State.VICTORY:
         return
     if event is InputEventKey and event.pressed and not event.echo:
         if (

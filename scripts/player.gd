@@ -4,17 +4,21 @@ const PROJECTILE_SCENE := preload("res://scenes/projectile.tscn")
 const SpriteFramesBuilder := preload("res://scripts/sprite_frames_builder.gd")
 
 const MOVE_SPEED := 120.0
-const MAX_HEALTH := 100.0
-const FIRE_RATE := 2.5
+const BASE_FIRE_RATE := 2.5
+const BASE_PROJECTILE_DAMAGE := 12.0
+const BASE_MAX_HEALTH := 100.0
 const PROJECTILE_SPEED := 340.0
-const PROJECTILE_DAMAGE := 12.0
+const PROJECTILE_SPREAD_DEGREES := 10.0
 const INVULN_DURATION := 0.7
 const PLAYER_ACTOR := "wizzard_m"
 # allowed range for the player's center; keeps the sprite inside the arena border
 const BOUNDS := Rect2(24.0, 30.0, 592.0, 300.0)
 
-var max_health := MAX_HEALTH
-var health := MAX_HEALTH
+var max_health := BASE_MAX_HEALTH
+var health := BASE_MAX_HEALTH
+var fire_rate := BASE_FIRE_RATE
+var projectile_damage := BASE_PROJECTILE_DAMAGE
+var projectile_count := 1
 var fire_cooldown := 0.0
 var invuln_timer := 0.0
 var hit_flash_timer := 0.0
@@ -57,7 +61,7 @@ func _physics_process(delta: float) -> void:
     fire_cooldown -= delta
     if fire_cooldown <= 0.0:
         _fire()
-        fire_cooldown = 1.0 / FIRE_RATE
+        fire_cooldown = 1.0 / fire_rate
 
 
 func _play_anim(anim: String) -> void:
@@ -78,15 +82,35 @@ func _update_visual() -> void:
 
 func _fire() -> void:
     var origin := global_position + Vector2(0.0, -6.0)
-    var direction := (get_global_mouse_position() - origin).normalized()
-    if direction == Vector2.ZERO:
-        direction = Vector2.RIGHT
-    var projectile = PROJECTILE_SCENE.instantiate()
-    projectile.direction = direction
-    projectile.speed = PROJECTILE_SPEED
-    projectile.damage = PROJECTILE_DAMAGE
-    projectile.position = global_position + direction * 12.0
-    get_parent().add_child(projectile)
+    var aim := (get_global_mouse_position() - origin).normalized()
+    if aim == Vector2.ZERO:
+        aim = Vector2.RIGHT
+    var count: int = projectile_count
+    var spread := deg_to_rad(PROJECTILE_SPREAD_DEGREES)
+    for i in range(count):
+        var angle := (float(i) - float(count - 1) / 2.0) * spread
+        var direction := aim.rotated(angle)
+        var projectile = PROJECTILE_SCENE.instantiate()
+        projectile.direction = direction
+        projectile.speed = PROJECTILE_SPEED
+        projectile.damage = projectile_damage
+        projectile.position = global_position + direction * 12.0
+        get_parent().add_child(projectile)
+
+
+func apply_upgrade(upgrade_id: String) -> void:
+    match upgrade_id:
+        "fire_rate":
+            fire_rate *= 1.15
+        "damage":
+            projectile_damage *= 1.25
+        "multishot":
+            projectile_count += 1
+        "vitality":
+            max_health += 20.0
+            health = minf(max_health, health + 20.0)
+        "emergency_heal":
+            health = minf(max_health, health + max_health * 0.3)
 
 
 func take_damage(amount: float) -> void:

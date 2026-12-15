@@ -50,6 +50,7 @@ func _run() -> void:
     var main = _new_main()
     await _wait_frames(3)
     main.spawn_timer = 9999.0
+    main.xp_to_next = 999999
     main.player.fire_cooldown = 9999.0
 
     # Every enemy kind spawns with its configured stats.

@@ -64,6 +64,7 @@ func _run() -> void:
 
     # Keep random spawning out of the way for deterministic checks.
     main.spawn_timer = 9999.0
+    main.xp_to_next = 999999
 
     var start_x: float = main.player.global_position.x
     Input.action_press("move_right")
@@ -147,6 +148,7 @@ func _run() -> void:
     main = _new_main()
     await _wait_frames(3)
     main.spawn_timer = 9999.0
+    main.xp_to_next = 999999
     main.player.fire_cooldown = 9999.0
     main.player.invuln_timer = 0.0
     main.player.take_damage(999.0)
