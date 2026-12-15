@@ -126,3 +126,10 @@
 - 2026-12-15：步骤 0–7 全部完成；v1 可玩、可存档/设置、带字体与音频，并已导出 Windows `.exe` + `.pck`。
 - 产物位置：`build/DungeonSurvivor.exe`、`build/DungeonSurvivor.pck`、`build/licenses/`（均在本地，不入库）。
 - 仓库：<https://github.com/gutianxing/my-mini-game>，分支 `main`。
+
+## 2026-12-16 — 文档校对与环境清理
+
+- **文档校对**：README / FEATURE / PLAN / PROGRESS 的当前状态已对照最终仓库检查，均为 v1 完成状态；README 补充“干净环境/删除 `.godot/` 后先执行导入”的提示；`.gitignore` 增加 `*.log` 忽略规则。
+- **清理**：删除 `.godot/` 导入缓存、开发期游戏用户数据（测试存档、日志、着色器缓存，位于 Godot 的 app_userdata 目录下）、工作区 `debug.log`，以及 `%TEMP%` 中本次开发产生的临时日志与脚本；保留 `build/` 成品、许可证副本与本地说明。
+- **验证**：仅文档与 `.gitignore` 有改动，代码无变化；此前测试与导出验证结果保持有效。环境清理后首次运行测试前按 README 执行一次 `--import`。
+- **提交**：本次提交（哈希见 git 历史）。

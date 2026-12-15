@@ -43,6 +43,12 @@
 
 ## 冒烟测试
 
+> 干净环境（或删除 `.godot/` 导入缓存后）首次运行测试前，先执行一次导入：
+
+```powershell
+E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace\game\dungeon-survivor --import
+```
+
 阶段 1（headless，25 项检查）：
 
 ```powershell
