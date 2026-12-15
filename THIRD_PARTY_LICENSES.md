@@ -13,6 +13,6 @@
 
 - `assets/generated/` — pixel assets created for this project (arena background, player and enemy projectiles, XP orb). The arena background incorporates CC0 0x72 floor tiles; the rest are original. See `assets/generated/README.md`.
 
-## Not included yet
+## Fonts and audio
 
-No font or audio assets have been added to the project yet. When they are added, their sources and licenses will be recorded here.
+No font or audio files are bundled yet. The Chinese UI currently renders with the operating system's installed CJK font via Godot's `SystemFont` (for example Microsoft YaHei on Windows); this is not a distributed asset. A bundled pixel font and CC0 audio will be added and recorded here in a later stage.

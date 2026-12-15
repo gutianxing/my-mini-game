@@ -1,0 +1,188 @@
+extends CanvasLayer
+
+signal restart_requested
+
+# Stage 1 uses the operating system's CJK font so the HUD is readable in Chinese.
+# The bundled pixel font from the plan is still scheduled for the later polish step.
+const FONT_NAMES := [
+    "Microsoft YaHei UI",
+    "Microsoft YaHei",
+    "Noto Sans CJK SC",
+    "PingFang SC",
+    "WenQuanYi Micro Hei",
+    "sans-serif",
+]
+
+var _overlay: Control
+var _title_label: Label
+var _summary_label: Label
+var _hint_label: Label
+var _hp_label: Label
+var _hp_bar: ProgressBar
+var _time_label: Label
+var _kills_label: Label
+
+
+func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
+    layer = 10
+    _build_ui()
+    set_health(100.0, 100.0)
+    set_time(300.0)
+    set_kills(0)
+
+
+func _build_ui() -> void:
+    var font := SystemFont.new()
+    font.font_names = PackedStringArray(FONT_NAMES)
+
+    var theme := Theme.new()
+    theme.default_font = font
+    theme.default_font_size = 12
+
+    var root := Control.new()
+    root.name = "HudRoot"
+    root.theme = theme
+    root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(root)
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    _hp_label = Label.new()
+    _hp_label.position = Vector2(16, 10)
+    _hp_label.text = "生命 100 / 100"
+    _style_label(_hp_label)
+    root.add_child(_hp_label)
+
+    _hp_bar = ProgressBar.new()
+    _hp_bar.position = Vector2(16, 30)
+    _hp_bar.size = Vector2(140, 8)
+    _hp_bar.show_percentage = false
+    _hp_bar.min_value = 0
+    _hp_bar.max_value = 100
+    _hp_bar.value = 100
+    var bg_style := StyleBoxFlat.new()
+    bg_style.bg_color = Color(0.06, 0.04, 0.09, 0.92)
+    bg_style.border_width_left = 1
+    bg_style.border_width_top = 1
+    bg_style.border_width_right = 1
+    bg_style.border_width_bottom = 1
+    bg_style.border_color = Color(0.34, 0.27, 0.4, 1.0)
+    var fill_style := StyleBoxFlat.new()
+    fill_style.bg_color = Color(0.82, 0.18, 0.32, 1.0)
+    _hp_bar.add_theme_stylebox_override("background", bg_style)
+    _hp_bar.add_theme_stylebox_override("fill", fill_style)
+    root.add_child(_hp_bar)
+
+    _time_label = Label.new()
+    _time_label.position = Vector2(240, 2)
+    _time_label.size = Vector2(160, 36)
+    _time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _time_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    _time_label.add_theme_font_size_override("font_size", 24)
+    _time_label.text = "05:00"
+    _style_label(_time_label)
+    root.add_child(_time_label)
+
+    _kills_label = Label.new()
+    _kills_label.position = Vector2(460, 10)
+    _kills_label.size = Vector2(164, 20)
+    _kills_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    _kills_label.text = "击杀 0"
+    _style_label(_kills_label)
+    root.add_child(_kills_label)
+
+    var controls := Label.new()
+    controls.position = Vector2(170, 336)
+    controls.size = Vector2(300, 18)
+    controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    controls.add_theme_font_size_override("font_size", 12)
+    controls.add_theme_color_override("font_color", Color(0.76, 0.72, 0.86, 0.92))
+    controls.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.06, 0.9))
+    controls.add_theme_constant_override("outline_size", 2)
+    controls.text = "WASD 移动 · 鼠标瞄准 · 自动开火"
+    root.add_child(controls)
+
+    _overlay = Control.new()
+    _overlay.name = "ResultOverlay"
+    _overlay.visible = false
+    _overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    root.add_child(_overlay)
+    _overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    var dim := ColorRect.new()
+    dim.color = Color(0.02, 0.015, 0.04, 0.82)
+    dim.mouse_filter = Control.MOUSE_FILTER_STOP
+    _overlay.add_child(dim)
+    dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    var center := CenterContainer.new()
+    _overlay.add_child(center)
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    var box := VBoxContainer.new()
+    box.add_theme_constant_override("separation", 10)
+    center.add_child(box)
+
+    _title_label = Label.new()
+    _title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _title_label.add_theme_font_size_override("font_size", 24)
+    _style_label(_title_label)
+    box.add_child(_title_label)
+
+    _summary_label = Label.new()
+    _summary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _summary_label.add_theme_font_size_override("font_size", 14)
+    _style_label(_summary_label)
+    box.add_child(_summary_label)
+
+    _hint_label = Label.new()
+    _hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _hint_label.add_theme_font_size_override("font_size", 12)
+    _style_label(_hint_label)
+    box.add_child(_hint_label)
+
+    var restart_button := Button.new()
+    restart_button.text = "重新开始"
+    restart_button.custom_minimum_size = Vector2(160, 32)
+    restart_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    restart_button.add_theme_font_size_override("font_size", 14)
+    restart_button.pressed.connect(_on_restart_button_pressed)
+    box.add_child(restart_button)
+
+
+func _style_label(label: Label) -> void:
+    label.add_theme_color_override("font_color", Color(0.95, 0.94, 1.0))
+    label.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.06, 0.9))
+    label.add_theme_constant_override("outline_size", 2)
+
+
+func _on_restart_button_pressed() -> void:
+    restart_requested.emit()
+
+
+func set_health(current: float, maximum: float) -> void:
+    _hp_label.text = "生命 %d / %d" % [int(ceil(maxf(current, 0.0))), int(maximum)]
+    _hp_bar.max_value = maximum
+    _hp_bar.value = current
+
+
+func set_time(seconds_left: float) -> void:
+    var total := int(ceil(maxf(seconds_left, 0.0)))
+    _time_label.text = "%02d:%02d" % [int(total / 60.0), total % 60]
+
+
+func set_kills(count: int) -> void:
+    _kills_label.text = "击杀 %d" % count
+
+
+func show_result(victory: bool, survived_seconds: float, kills: int) -> void:
+    var total := int(ceil(maxf(survived_seconds, 0.0)))
+    var time_text := "%02d:%02d" % [int(total / 60.0), total % 60]
+    if victory:
+        _title_label.text = "撑过了 5 分钟！"
+        _hint_label.text = "Boss 战将在后续阶段加入 · 按 Enter / R 重新开始"
+    else:
+        _title_label.text = "你倒下了"
+        _hint_label.text = "按 Enter / R 或点击下方按钮重新开始"
+    _summary_label.text = "存活 %s · 击杀 %d" % [time_text, kills]
+    _overlay.visible = true

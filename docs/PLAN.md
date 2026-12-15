@@ -105,15 +105,15 @@
 - 安装到 `E:\Software\Godot_4.8`：`Godot_v4.8-stable_win64.exe` 与控制台版；创建 `_sc_` 启用自包含模式
 - 导出模板放到 `E:\Software\Godot_4.8\editor_data\export_templates\4.8.stable\`（Windows x64 debug/release 及 console 包装器）
 - 用临时最小工程实测 `--export-release "Windows Desktop"`：`embed_pck=true` 报 `Can't open file for reading-writing`；`embed_pck=false` 成功生成 `.exe` + `.pck`
-- 临时工程已删除；当前工程只有最小 `project.godot` 与素材（无场景、无脚本）
+- 临时工程已删除；当前工程在步骤 1 后已有 `project.godot`、场景与脚本（详见 `docs/PROGRESS.md`）
 
 ## 8. 里程碑（一周计划）
 
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | 0 | 设计访谈、定稿、素材与引擎准备 | 已完成（含素材入工程；代码除外） |
-| 1 | 骨架 + 玩家移动/瞄准/自动开火 + 倒计时与基础 HUD + 第一种敌人 | 待开始 |
-| 2 | 3 种普通怪、波次导演、接触伤害/无敌帧、精英 | 待开始 |
+| 1 | 骨架 + 玩家移动/瞄准/自动开火 + 倒计时与基础 HUD + 第一种敌人 | ✅ 已完成（2026-12-15；实际范围见 `docs/PROGRESS.md`） |
+| 2 | 3 种普通怪、波次导演、精英（接触伤害/无敌帧已在步骤 1 完成） | 待开始 |
 | 3 | 经验球、升级三选一、强化数值 | 待开始 |
 | 4 | Boss 战、胜负结算、分数、存档 | 待开始 |
 | 5 | 主菜单/设置/暂停、中文字体、音效与 BGM、美术整合 | 待开始 |
@@ -142,8 +142,11 @@
 - Steam/itch.io 上架、安装程序、多语言
 - 复杂地形/随机地牢生成、Boss 多阶段（可后续加）
 
-## 11. 下次开工的第一步
+## 11. 下一步（步骤 2）
 
-1. ~~将 0x72 素材移入 `assets/0x72/` 并写 `THIRD_PARTY_LICENSES.md`~~ 已完成
-2. ~~生成地牢背景、飞弹/经验球等少量像素资源~~ 已完成（`assets/generated/`）
-3. 创建 `scenes/main.tscn` 与脚本，先实现玩家移动/瞄准/自动开火 + 骷髅 + 倒计时 HUD
+1. 加入快速低血的小恶魔（`imp`）与远程的兽人萨满（`orc_shaman`，使用 `assets/generated/enemy_projectile.png`）
+2. 加入约 2:30 出现的精英食人魔（`ogre`）
+3. 扩展刷怪导演：按时间组合刷新 3 种普通怪，并加入对应波次/精英提示
+4. 完成后更新 `docs/PROGRESS.md`、`README.md`、`FEATURE.md` 并提交推送
+
+（步骤 1 已在 2026-12-15 完成：`scenes/main.tscn`、玩家/骷髅/飞弹/HUD 脚本、自动开火、无敌帧、倒计时、结算与重新开始；详见 `docs/PROGRESS.md`。）
