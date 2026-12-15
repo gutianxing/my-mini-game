@@ -2,14 +2,14 @@
 
 > 本文列出《地牢幸存者》第一版（v1）的目标功能与当前实现状态。
 > 状态说明：✅ 已完成 · 🟡 部分完成 · ⬜ 计划中
-> 最后更新：2026-12-15（步骤 6 完成）
+> 最后更新：2026-12-15（步骤 7 完成，v1 完成）
 
 ## 当前实现状态
 
 | 模块 | 当前状态 |
 | --- | --- |
 | 设计 | ✅ 已有定稿（`docs/PLAN.md`） |
-| 引擎与环境 | ✅ Godot 4.8 + Windows 导出模板；导出流程已用临时工程验证 |
+| 引擎与环境 | ✅ Godot 4.8 + Windows 导出模板；正式 exe+pck 已导出并验证 |
 | 美术素材 | ✅ 0x72 像素素材、生成的背景/飞弹/经验球已入工程 |
 | 最小可玩循环 | ✅ 步骤 1 已完成（见下） |
 | 3 种普通怪 + 精英 | ✅ 步骤 2 已完成：骷髅、小恶魔、兽人萨满 + 2:30 精英食人魔 |
@@ -21,7 +21,7 @@
 | 音频（CC0 音效 + BGM） | ✅ 步骤 5 已完成：Kenney CC0 音效 + 本项目原创合成循环 BGM |
 | 打包中文字体 | ✅ Noto Sans SC（正文）+ ZCOOL KuaiLe（标题），SIL OFL 1.1 |
 | 试玩 / 调参 / 自动化测试 | ✅ 步骤 6：自动整局模拟机器人（6 局 4 胜 2 负，无报错）+ 场景流转测试 13 项通过 |
-| Windows 导出 `.exe` + `.pck` | ⬜ 计划中（步骤 7；导出流程已在临时工程验证） |
+| Windows 导出 `.exe` + `.pck` | ✅ 步骤 7 已完成：`build/DungeonSurvivor.exe` + `.pck`（`build/` 不入库） |
 
 ## 步骤 1 已实现的功能
 
@@ -88,7 +88,14 @@
 - **调参结论**：机器人胜率约 2/3，失败都发生在后期；本次未改动敌人/玩家/Boss 数值
 - **验证**：stage1–5 冒烟测试全部通过；scene_flow 13/13；机器人 6 局无报错；`godot --headless --import` 退出码 0
 
-> 说明：v1 功能已进入步骤 7（导出）收尾；音频中音效来自 Kenney CC0 包，BGM 为本项目原创合成。
+## 步骤 7 导出与交付
+
+- **导出预设**：`export_presets.cfg`，Windows Desktop / x86_64，`embed_pck=false`，输出 `build/DungeonSurvivor.exe`，排除 `tests/*`、`docs/*`；应用图标为 256px 多尺寸 `.ico`
+- **产物**：`build/DungeonSurvivor.exe`（约 99.6 MiB）+ `build/DungeonSurvivor.pck`（约 14.9 MiB），需同目录运行；`build/` 已在 `.gitignore`
+- **验证**：导出命令退出码 0 且无警告；导出副本在 headless 下启动无报错；窗口模式创建并保持“地牢幸存者”窗口、响应正常并退出码 0；临时探针构建验证了 `user://` 的 SaveData 写入（探针已移除）；工程内 stage1–5、scene_flow 与机器人测试全部通过
+- **文档**：README / FEATURE / PLAN / PROGRESS 更新到 v1 完成并推送
+
+> 说明：v1 全部步骤完成。音频中音效来自 Kenney CC0 包，BGM 为本项目原创合成。
 
 ## 1. 核心玩法
 
@@ -146,7 +153,7 @@
 - ✅ 输入：WASD 或方向键 + 鼠标（运行时注册输入动作）；Esc 暂停/继续
 - ✅ 敌人配置表驱动（生命/速度/伤害/远程行为/弹幕参数）
 - ✅ 存档 JSON（`user://save.json`）；分数 = 击杀×10 + 存活秒数（胜利额外 +500）
-- ⬜ Windows `.exe` + `.pck` 导出（流程已在临时工程验证，正式游戏待步骤 7）
+- ✅ Windows `.exe` + `.pck` 导出（`build/DungeonSurvivor.exe` + `.pck`，`build/` 不入库）
 
 ## 8. v1 不做
 

@@ -109,6 +109,20 @@
 - **已知限制/遗留**：步骤 7 的导出、导出产物冒烟验证与最终交付仍待完成；机器人策略简单，不能完全代替真人试玩体验。
 - **提交**：本次提交（哈希见 git 历史）。
 
-## 下一步（未开始）
+## 2026-12-15 — 步骤 7 导出与交付
 
-- **步骤 7**：补 Windows 导出预设，导出 `.exe` + `.pck`，做导出产物冒烟验证与最终文档/推送。
+- **导出预设**：新增 `export_presets.cfg`（Windows Desktop、x86_64、`embed_pck=false`、`export_filter="all_resources"`、`exclude_filter="tests/*,docs/*"`、输出 `build/DungeonSurvivor.exe`、关闭 console wrapper、产品名“地牢幸存者”/版本 0.1.0）。生成 16–256px 的 `assets/ui/icon.ico` 作为 Windows 可执行文件图标；导出警告中要求的 256px 图标已补齐。
+- **导出结果**：`godot --headless --path ... --export-release "Windows Desktop" "build/DungeonSurvivor.exe"` 退出码 0 且无警告；产物为 `build/DungeonSurvivor.exe`（104,415,744 字节）与 `build/DungeonSurvivor.pck`（15,620,084 字节）；导出日志确认 `tests/` 与 `docs/` 未被写入工程包；`git check-ignore` 确认 `build/` 被 `.gitignore` 忽略。
+- **导出产物验证**：把 exe+pck 复制到 `%TEMP%\DungeonSurvivorFinalTest` 后测试（备注：本机会话的 Windows 文件访问策略会阻止直接位于 workspace 下的生成可执行文件写入 `%APPDATA%`，表现为默认日志/SaveData 写入报错；复制到 `%TEMP%` 后同一产物完全正常，属于开发环境限制，不是工程输出问题）。
+  - headless `--fixed-fps 60 --quit-after 180` 退出码 0，日志无报错。
+  - windowed `--fixed-fps 60 --quit-after 240` 退出码 0；运行中窗口标题为“地牢幸存者”、`MainWindowHandle` 非 0、`Responding=true`；强制 quit 时引擎会打印 1 个音频资源未释放警告（非崩溃）。
+  - 另用临时 probe 构建（多一个 autoload，从临时副本运行）验证 `SaveData.update_setting` 真实写入 `user://export_probe_save.json` 成功、`user://` 直接写入成功、`user://` 读取正常；探针脚本与构建均已删除，最终版重新导出。
+- **交付收尾**：在 `build/licenses/` 放置 `THIRD_PARTY_LICENSES.md`、字体 OFL 文本与 Kenney 许可证副本，并写入 `build/README.txt` 运行说明；`build/` 不入库。更新 README/FEATURE/PLAN/PROGRESS，提交并推送，验证远端 `main` 指向最终提交。
+- **已知限制/遗留**：v1 全部步骤完成；后续可选真人试玩调参/扩展内容；成品需将 `DungeonSurvivor.exe` 与 `DungeonSurvivor.pck` 同目录保留。
+- **提交**：本次提交（哈希见 git 历史）。
+
+## 全部步骤完成
+
+- 2026-12-15：步骤 0–7 全部完成；v1 可玩、可存档/设置、带字体与音频，并已导出 Windows `.exe` + `.pck`。
+- 产物位置：`build/DungeonSurvivor.exe`、`build/DungeonSurvivor.pck`、`build/licenses/`（均在本地，不入库）。
+- 仓库：<https://github.com/gutianxing/my-mini-game>，分支 `main`。

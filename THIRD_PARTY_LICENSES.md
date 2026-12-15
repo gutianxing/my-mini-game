@@ -12,7 +12,7 @@
 ## Original / generated assets
 
 - `assets/generated/` — pixel assets created for this project (arena background, player and enemy projectiles, XP orb). The arena background incorporates CC0 0x72 floor tiles; the rest are original. See `assets/generated/README.md`.
-- `assets/ui/icon.png` — project icon generated for this project from the 0x72 `wizzard_m` sprite and the generated player projectile.
+- `assets/ui/icon.png` / `assets/ui/icon.ico` — project icon generated for this project from the 0x72 `wizzard_m` sprite and the generated player projectile.
 - `assets/audio/bgm/bgm_dungeon.wav` — original looping chiptune generated locally for this project (see `assets/audio/bgm/README.md`). No third-party license restrictions.
 
 ## Fonts (SIL Open Font License 1.1)

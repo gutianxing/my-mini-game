@@ -2,7 +2,7 @@
 
 > 固定单屏的俯视角 2D 像素清怪生存游戏 · Windows 桌面 · Godot 4.8 + GDScript
 
-**当前状态：步骤 6 已完成。** v1 的功能与试玩验证均已齐全：主菜单、设置、暂停、3 种普通怪 + 精英食人魔、经验球与三选一强化、5:00 Boss 战、胜负结算、本地记录、打包中文字体，以及 CC0 音效与循环 BGM 都已实现；自动整局模拟与场景流转测试均通过。仅剩步骤 7（导出发布）。
+**当前状态：全部步骤（0–7）完成。** v1 已完成并导出 Windows 版本：`build/DungeonSurvivor.exe`（与 `build/DungeonSurvivor.pck` 一起运行）。主菜单、设置、暂停、3 种普通怪 + 精英食人魔、经验球与三选一强化、5:00 Boss 战、胜负结算、本地记录、打包中文字体，以及 CC0 音效与循环 BGM 均已实现并通过测试；`build/` 不入库。
 
 设计计划：[docs/PLAN.md](docs/PLAN.md) · 进度记录：[docs/PROGRESS.md](docs/PROGRESS.md) · 功能清单：[FEATURE.md](FEATURE.md)
 
@@ -16,6 +16,7 @@
 
 ## 运行与操作
 
+- **直接运行（成品）**：双击 `build/DungeonSurvivor.exe`；需要与 `build/DungeonSurvivor.pck` 放在同一目录。
 - 用 Godot 4.8 打开本目录的 `project.godot`，按 F5 运行；主场景是 `scenes/menu.tscn`，启动后进入主菜单。点击“开始游戏”或按 Enter 开始（也可以直接运行 `res://scenes/main.tscn` 进入游戏）。
 - **操作**：WASD 或方向键移动；鼠标瞄准；自动开火，无需点击鼠标。
 - **暂停与设置**：游戏中按 Esc 暂停（继续 / 重新开始 / 返回主菜单）；主菜单的“设置”可调主音量、音乐音量、音效音量和全屏。
@@ -27,7 +28,7 @@
 
 ## 当前进度
 
-- ✅ Godot 4.8 stable 与 Windows 导出模板已安装（`E:\Software\Godot_4.8`，自包含模式），导出流程已用临时工程验证
+- ✅ Godot 4.8 stable 与 Windows 导出模板已安装（`E:\Software\Godot_4.8`，自包含模式），正式游戏已完成导出
 - ✅ 第一版设计定稿（规则、数值起点、里程碑、验收标准）
 - ✅ 0x72 像素素材与生成的背景/飞弹/经验球已入工程，许可证已记录
 - ✅ **步骤 1：最小可玩循环** — 玩家移动/瞄准/自动开火、骷髅敌人与接触伤害、无敌帧、5:00 倒计时、基础 HUD、失败/占位结算、重新开始、冒烟测试与截图
@@ -36,7 +37,8 @@
 - ✅ **步骤 4：Boss 与结算** — 5:00 Boss 大恶魔（冲刺 + 环形弹幕、Boss 血条、减量小怪）、击败 Boss 胜利、分数计算、胜利/失败结算与新纪录、SaveData 本地存档（最高击杀/最高分/最快通关）、阶段 4 冒烟测试与截图
 - ✅ **步骤 5：菜单、设置、字体与音频** — 主菜单（开始/设置/退出/本地记录）、暂停菜单（Esc）、设置面板（三种音量 + 全屏）、打包 OFL 中文字体、Kenney CC0 音效 + 原创循环 BGM、图标、阶段 5 冒烟测试与截图
 - ✅ **步骤 6：试玩与调参** — 自动整局模拟机器人（6 局：4 胜 2 负，完整流程无报错）、场景流转测试（菜单 → 游戏 → 暂停/菜单 → 重开 → 结算/菜单，13 项通过）；未改动数值，难度在可接受范围
-- ⬜ 下一步：步骤 7 导出 `.exe`/`.pck` 并最终推送
+- ✅ **步骤 7：导出与交付** — Windows Desktop 导出预设（`export_presets.cfg`，`embed_pck=false`，排除 `tests/*`、`docs/*`）、生成 `build/DungeonSurvivor.exe` + `.pck`、通过 headless 与窗口模式冒烟验证；最终文档与推送
+- 🎉 **v1 全部步骤完成**
 - 详细进度与测试记录：[docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## 冒烟测试
@@ -103,6 +105,18 @@ E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dunge
 
 输出到 `docs/screenshots/`。
 
+## 导出
+
+- 预设：`export_presets.cfg`（`Windows Desktop`、x86_64、`embed_pck=false`，排除 `tests/*`、`docs/*`；应用图标为 `assets/ui/icon.ico`）
+- 命令：
+
+```powershell
+E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --headless --path G:\workspace\game\dungeon-survivor --export-release "Windows Desktop" "build/DungeonSurvivor.exe"
+```
+
+- 产物：`build/DungeonSurvivor.exe`（约 99.6 MiB）与 `build/DungeonSurvivor.pck`（约 14.9 MiB），需要放在同一目录；`build/` 被 `.gitignore` 忽略，不入库
+- 验证：导出的副本在 headless 下启动无报错；窗口模式可创建标题为“地牢幸存者”的窗口并正常响应；通过临时探针构建验证了 `user://` 的 SaveData 写入（探针不在成品中）
+
 ## 开发环境
 
 - 引擎：`E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe`
@@ -114,12 +128,13 @@ E:\Software\Godot_4.8\Godot_v4.8-stable_win64.exe --path G:\workspace\game\dunge
 
 | 目录/文件 | 用途 |
 | --- | --- |
-| `assets/` | 美术素材、许可证；已有 0x72 素材与生成资源 |
-| `scenes/` | 场景：主场景、玩家、敌人、玩家飞弹、敌方弹幕、HUD |
-| `scripts/` | GDScript 脚本（主循环、玩家、敌人、弹幕、HUD、动画帧构建） |
+| `assets/` | 美术、字体、音频素材与许可证 |
+| `scenes/` | 主菜单与游戏场景：菜单、主循环、玩家、敌人、弹幕、HUD 等 |
+| `scripts/` | GDScript 脚本（主循环、玩家、敌人、弹幕、HUD、菜单、存档、音频、样式、动画帧构建） |
 | `tests/` | 阶段 1/2/3/4/5 冒烟测试、整局自动试玩、场景流转测试与截图工具 |
+| `export_presets.cfg` | Windows Desktop 导出预设 |
 | `docs/` | 设计计划、进度记录、截图 |
-| `build/` | 导出的 `.exe` / `.pck`（不提交） |
+| `build/` | 导出的 `.exe` / `.pck` 与本地许可证副本（不提交） |
 | `FEATURE.md` | v1 功能清单与实现状态 |
 
 ## 特性概览
